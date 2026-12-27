@@ -60,7 +60,7 @@ export default function NuevoCliente() {
       <ol className="mb-8 flex flex-wrap gap-x-6 gap-y-2">
         {PASOS.map((p, i) => (
           <li key={p} aria-current={i === paso ? 'step' : undefined} className={cn('flex items-center gap-2 font-semibold', i > paso ? 'text-tenue' : 'text-tinta')}>
-            <span className={cn('inline-flex size-7 items-center justify-center rounded-full text-[14px]', i <= paso ? 'bg-[#0a5cf0] text-white' : 'bg-suave')}>
+            <span className={cn('inline-flex size-7 items-center justify-center rounded-full text-[14px]', i <= paso ? 'bg-primary text-primary-foreground' : 'bg-suave')}>
               {i < paso ? <Check className="size-4" aria-label="Hecho" /> : i + 1}
             </span>
             {p}
@@ -150,7 +150,7 @@ function Listo({ empresa, admin, alEmpezar }: { empresa: { id: string; razon_soc
       <Nota tono="ok" titulo={`${empresa.razon_social} está registrada`}>
         {admin ? `${admin} la administra.` : 'Puedes añadir su administrador desde la ficha de la empresa.'}
       </Nota>
-      <h2 className="mt-7 mb-3 text-lg font-bold">Para que pueda facturar</h2>
+      <h2 className="mt-7 mb-3 text-lg font-semibold">Para que pueda facturar</h2>
       <div className="grid gap-3">
         <Item asChild variant="outline">
           <Link to={`/suscripciones?nueva&empresa=${empresa.id}`}>

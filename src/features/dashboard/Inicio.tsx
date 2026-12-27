@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
 import { contar, resumenDgii, type Barra } from './resumen'
 
@@ -45,42 +46,45 @@ export default function Inicio() {
           Actualizar
         </Boton>
       </Encabezado>
-      <div className="flex flex-col gap-6">
-        <Aislar que="la conexión con la DGII"><Conexion /></Aislar>
-        <Aislar que="la gráfica de facturas"><Envios /></Aislar>
-        <Aislar que="los totales"><Contadores /></Aislar>
-        <Aislar que="los avisos"><Atencion /></Aislar>
-        <div className="grid gap-6 lg:grid-cols-2">
+      <div className="flex flex-col gap-4 md:gap-6">
+        <Aislar que="las cifras principales"><Principales /></Aislar>
+        <div className="grid gap-4 md:gap-6 xl:grid-cols-3">
+          <div className="min-w-0 empty:hidden xl:col-span-2"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
+          <div className="min-w-0"><Aislar que="los avisos"><Atencion /></Aislar></div>
+        </div>
+        <Aislar que="los totales"><Totales /></Aislar>
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+          <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
+          <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
           <Bloque titulo="Suscripciones por plan"><PorPlan /></Bloque>
           <Bloque titulo="Estado de las empresas"><PorEstado /></Bloque>
           <Bloque titulo="Métodos de pago"><PorMetodo /></Bloque>
           <Bloque titulo="Estado de las API Keys"><PorKey /></Bloque>
-          <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
-          <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
         </div>
       </div>
     </>
   )
 }
 
-function Conexion() {
+/** Lo que se mira primero: clientes, cobros pendientes y si la DGII está aceptando. */
+function Principales() {
+  const empresas = useEmpresas()
+  const suscripciones = useSuscripciones()
+  const pendientes = usePagos('PENDIENTE')
   const logs = useLogs()
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
-  const latencia = latenciaMediana()
-  const fallo = logs.error && !logs.data
   return (
-    <section aria-label="Conexión con la DGII" className="grid gap-4 sm:grid-cols-3">
-      <Medida titulo="Aceptación de la DGII" valor={dgii?.aceptacion == null ? null : `${dgii.aceptacion.toLocaleString('es-DO')}%`} cargando={logs.isPending}>
-        {fallo ? (
-          <>{logs.error.message} <Button type="button" variant="link" onClick={() => void logs.refetch()} className="h-auto p-0">Volver a intentar</Button></>
-        ) : dgii && dgii.aceptacion !== null ? `${numero(dgii.aceptados)} aceptados y ${numero(dgii.errores)} con error, en los últimos ${numero(logs.data!.results.length)} registros` : 'Aparecerá con el primer envío a la DGII'}
-      </Medida>
-      <Medida titulo="Respuesta de la DGII" valor={dgii?.latencia == null ? null : `${numero(dgii.latencia)} ms`} cargando={logs.isPending}>
-        Tiempo habitual de esos registros
-      </Medida>
-      <Medida titulo="Respuesta de la API" valor={latencia == null ? null : `${numero(latencia)} ms`} cargando={latencia == null && logs.isPending}>
-        Medida desde este navegador
-      </Medida>
+    <section aria-label="Cifras principales" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <Cifra texto="Empresas activas" ruta="/empresas" consulta={empresas} valor={empresas.data && numero(empresas.data.filter((e) => e.activa && e.estado === 'ACTIVA').length)} pie={empresas.data && `de ${numero(empresas.data.length)} registradas`} />
+      <Cifra texto="Suscripciones activas" ruta="/suscripciones" consulta={suscripciones} valor={suscripciones.data && numero(suscripciones.data.filter((s) => s.esta_activa).length)} pie={suscripciones.data && `de ${numero(suscripciones.data.length)} en total`} />
+      <Cifra texto="Pagos por confirmar" ruta="/pagos" consulta={pendientes} valor={pendientes.data && numero(pendientes.data.length)} pie={pendientes.data && (pendientes.data.length ? 'Esperan tu revisión' : 'No hay nada pendiente')} />
+      <Cifra
+        texto="Aceptación de la DGII"
+        ruta="/logs-dgii"
+        consulta={logs}
+        valor={dgii ? (dgii.aceptacion === null ? 'Sin datos' : `${dgii.aceptacion.toLocaleString('es-DO')}%`) : undefined}
+        pie={dgii && (dgii.aceptacion === null ? 'Aparecerá con el primer envío' : `${numero(dgii.aceptados)} aceptados y ${numero(dgii.errores)} con error`)}
+      />
     </section>
   )
 }
@@ -95,54 +99,53 @@ function Envios() {
 
 const caducada = (k: ApiKey) => !!k.expira_at && new Date(k.expira_at) < new Date()
 
-function Contadores() {
-  const empresas = useEmpresas()
-  const suscripciones = useSuscripciones()
+function Totales() {
   const paquetes = usePaquetes()
   const keys = useApiKeys()
   const usuarios = useUsuarios()
   const planes = usePlanes()
-  const pendientes = usePagos('PENDIENTE')
   const secuenciales = useSecuenciales()
+  const logs = useLogs()
+  const dgii = logs.data ? resumenDgii(logs.data.results) : null
+  const latencia = latenciaMediana()
+  const milisegundos = (v: number | null) => (v === null ? 'Sin datos' : `${numero(v)} ms`)
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <Contador texto="Empresas activas" ruta="/empresas" consulta={empresas} valor={empresas.data?.filter((e) => e.activa && e.estado === 'ACTIVA').length} />
-      <Contador texto="Suscripciones activas" ruta="/suscripciones" consulta={suscripciones} valor={suscripciones.data?.filter((s) => s.esta_activa).length} />
-      <Contador texto="Paquetes activos" ruta="/paquetes" consulta={paquetes} valor={paquetes.data?.filter((p) => p.estado === 'ACTIVO').length} />
-      <Contador texto="API Keys activas" ruta="/api-keys" consulta={keys} valor={keys.data?.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length} />
-      <Contador texto="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data?.length} />
-      <Contador texto="Planes activos" ruta="/planes" consulta={planes} valor={planes.data?.filter((p) => p.activo).length} />
-      <Contador texto="Pagos por confirmar" ruta="/pagos" consulta={pendientes} valor={pendientes.data?.length} />
-      <Contador texto="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data?.filter((s) => s.bloqueado).length} />
-    </ul>
+    <section aria-label="Actividad y sistema" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <Cifra menor texto="Comprobantes sin usar" ruta="/paquetes" consulta={paquetes} valor={paquetes.data && numero(paquetes.data.filter((p) => p.estado === 'ACTIVO').reduce((t, p) => t + p.comprobantes_restantes, 0))} />
+      <Cifra menor texto="Paquetes activos" ruta="/paquetes" consulta={paquetes} valor={paquetes.data && numero(paquetes.data.filter((p) => p.estado === 'ACTIVO').length)} />
+      <Cifra menor texto="API Keys activas" ruta="/api-keys" consulta={keys} valor={keys.data && numero(keys.data.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length)} />
+      <Cifra menor texto="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data && numero(usuarios.data.length)} />
+      <Cifra menor texto="Planes activos" ruta="/planes" consulta={planes} valor={planes.data && numero(planes.data.filter((p) => p.activo).length)} />
+      <Cifra menor texto="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data && numero(secuenciales.data.filter((s) => s.bloqueado).length)} />
+      <Cifra menor texto="Respuesta de la DGII" ruta="/logs-dgii" consulta={logs} valor={dgii ? milisegundos(dgii.latencia) : undefined} />
+      <Cifra menor texto="Respuesta de la API" ruta="/logs-dgii" consulta={logs} valor={latencia === null ? undefined : milisegundos(latencia)} />
+    </section>
   )
 }
 
-function Contador({ texto, ruta, consulta, valor }: { texto: string; ruta: string; consulta: Consulta; valor?: number }) {
+/** Tarjeta de una cifra. El enlace la cubre entera; el botón de reintentar queda por encima. */
+function Cifra({ texto, ruta, consulta, valor, pie, menor }: { texto: string; ruta: string; consulta: Consulta; valor?: string; pie?: string | null; menor?: boolean }) {
   const fallo = consulta.error && valor == null
   return (
-    <li>
-      {/* El enlace cubre toda la tarjeta; el botón de reintentar queda por encima. */}
-      <Card className="relative h-full gap-3 py-4 transition-colors hover:border-marca">
-        <CardHeader className="px-4">
-          <CardDescription>
-            <Link to={ruta} className="after:absolute after:inset-0 after:rounded-xl">{texto}</Link>
-          </CardDescription>
-          <CardTitle className="flex h-9 items-center text-3xl font-bold tracking-tight">
-            {valor != null ? numero(valor) : consulta.error ? '—' : <Skeleton className="h-7 w-14" />}
-          </CardTitle>
-        </CardHeader>
-        {fallo && (
-          <CardFooter className="px-4">
-            <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="relative h-auto p-0 text-mal">No cargó. Reintentar</Button>
-          </CardFooter>
-        )}
-      </Card>
-    </li>
+    <Card className={cn('relative h-full justify-between transition-colors hover:bg-accent/50', menor ? 'gap-2 py-4' : 'gap-3')}>
+      <CardHeader className={cn(menor && 'px-4')}>
+        <CardDescription>
+          <Link to={ruta} className="after:absolute after:inset-0 after:rounded-xl">{texto}</Link>
+        </CardDescription>
+        <CardTitle className={cn('font-semibold tabular-nums', menor ? 'text-xl' : 'text-3xl')}>
+          {valor ?? (consulta.error ? '—' : <Skeleton className={cn('w-20', menor ? 'h-5' : 'h-8')} />)}
+        </CardTitle>
+      </CardHeader>
+      {(fallo || pie) && (
+        <CardFooter className={cn('text-muted-foreground', menor && 'px-4')}>
+          {fallo ? <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="relative h-auto p-0 text-mal">No cargó. Reintentar</Button> : pie}
+        </CardFooter>
+      )}
+    </Card>
   )
 }
 
-/** Solo aparece cuando hay algo que hacer. Si una lista no llega, su contador ya lo dice. */
+/** Lo que hay que hacer. Si una lista no llega, su cifra ya lo dice. */
 function Atencion() {
   const empresas = useEmpresas()
   const secuenciales = useSecuenciales()
@@ -150,26 +153,32 @@ function Atencion() {
   const sinCertificado = empresas.data?.filter((e) => e.estado === 'PENDIENTE_CERTIFICADO') ?? []
   const bloqueados = secuenciales.data?.filter((s) => s.bloqueado) ?? []
   const agotandose = secuenciales.data?.filter((s) => s.casi_agotado && !s.bloqueado) ?? []
-  if (!sinCertificado.length && !bloqueados.length && !agotandose.length) return null
+  const listo = !!empresas.data && !!secuenciales.data
+  const nada = !sinCertificado.length && !bloqueados.length && !agotandose.length
   return (
-    <Card className="gap-3 bg-aviso-suave">
+    <Card className="h-full gap-4">
       <CardHeader>
         <CardTitle>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-aviso"><TriangleAlert className="size-5" aria-hidden />Necesita tu atención</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold"><TriangleAlert className="size-4 text-aviso" aria-hidden />Necesita tu atención</h2>
         </CardTitle>
+        <CardDescription>Lo que puede impedir que una empresa facture.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-1.5">
-          {sinCertificado.length > 0 && (
-            <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
-          )}
-          {bloqueados.length > 0 && (
-            <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-          )}
-          {agotandose.length > 0 && (
-            <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-          )}
-        </ul>
+        {nada ? (
+          listo ? <p className="text-muted-foreground">Todo al día.</p> : <Skeleton className="h-20" />
+        ) : (
+          <ItemGroup className="gap-2">
+            {sinCertificado.length > 0 && (
+              <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
+            )}
+            {bloqueados.length > 0 && (
+              <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+            )}
+            {agotandose.length > 0 && (
+              <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+            )}
+          </ItemGroup>
+        )}
       </CardContent>
     </Card>
   )
@@ -235,24 +244,18 @@ function PagosRecientes() {
   )
 }
 
-function Medida({ titulo, valor, cargando, children }: { titulo: string; valor: string | null; cargando: boolean; children: ReactNode }) {
-  return (
-    <Card className="gap-3">
-      <CardHeader>
-        <CardDescription><h2 className="font-semibold">{titulo}</h2></CardDescription>
-        <CardTitle className="flex h-10 items-center text-4xl font-bold tracking-tight">{cargando ? <Skeleton className="h-8 w-28" /> : (valor ?? 'Sin datos')}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-[14px] text-tenue">{cargando ? <Skeleton className="my-1 h-4 w-44" /> : children}</CardContent>
-    </Card>
-  )
-}
-
 function Aviso({ ruta, titulo, quienes }: { ruta: string; titulo: string; quienes: string[] }) {
   return (
-    <li>
-      <Link to={ruta} className="font-semibold underline">{titulo}</Link>
-      <span className="text-tenue">: {quienes.slice(0, 3).join('; ')}{quienes.length > 3 && ` y ${quienes.length - 3} más`}</span>
-    </li>
+    <div role="listitem">
+      <Item asChild variant="outline" size="sm">
+        <Link to={ruta}>
+          <ItemContent>
+            <ItemTitle>{titulo}</ItemTitle>
+            <ItemDescription>{quienes.slice(0, 3).join('; ')}{quienes.length > 3 && ` y ${quienes.length - 3} más`}</ItemDescription>
+          </ItemContent>
+        </Link>
+      </Item>
+    </div>
   )
 }
 

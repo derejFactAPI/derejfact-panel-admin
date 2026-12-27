@@ -79,7 +79,7 @@ export function ConfirmarPago({ pago, alCerrar }: { pago: Pago; alCerrar: () => 
   })
   return (
     <Dialogo titulo="Confirmar pago" texto={`${pago.empresa_nombre} · ${pago.plan_nombre}`} alCerrar={alCerrar}>
-      <p className="mb-5 text-3xl font-bold tracking-tight">{dinero(pago.monto, pago.moneda)}</p>
+      <p className="mb-5 text-3xl font-semibold tracking-tight">{dinero(pago.monto, pago.moneda)}</p>
       <Formulario form={form} boton="Confirmar pago" alCancelar={alCerrar} alEnviar={(v) => confirmar.mutateAsync(efectivo ? { ...v, referencia: '' } : v)}>
         <Lista nombre="metodo_pago" etiqueta="Cómo pagó" vacio="Elige una opción" opciones={METODOS_PAGO} ancho={efectivo} />
         {!efectivo && <Texto nombre="referencia" etiqueta="Referencia" ayuda="El número de la transferencia, el depósito o el cheque. Sale en el recibo." />}
