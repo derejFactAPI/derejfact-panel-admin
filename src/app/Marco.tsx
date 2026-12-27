@@ -3,7 +3,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
-import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useSalud } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
 import { Aislar } from '@/components/Aislar'
@@ -12,6 +12,7 @@ import { ErrorCarga, EsqueletoMarco, EsqueletoPantalla } from '@/components/Carg
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { cn } from '@/lib/cn'
 import { Paleta } from './Paleta'
 import { puedeVer } from './permisos'
@@ -121,6 +122,7 @@ export function Marco() {
         {import.meta.env.MODE === 'demo' && (
           <p className="mb-5 rounded-lg bg-aviso-suave px-4 py-2 text-[14px] text-aviso">Demostración: los datos son inventados y los cambios se pierden al recargar.</p>
         )}
+        <Ruta usuario={usuario} pathname={pathname} />
         {/* La clave cambia con la pantalla: al ir a otra, el fallo de esta desaparece. */}
         <Aislar key={pathname} que="esta pantalla">
           <Suspense fallback={<EsqueletoPantalla />}>
@@ -129,6 +131,33 @@ export function Marco() {
         </Aislar>
       </main>
     </div>
+  )
+}
+
+/** El camino hasta la pantalla actual, sacado del menú. En la de inicio no hay camino que enseñar. */
+function Ruta({ usuario, pathname }: { usuario: Usuario; pathname: string }) {
+  const [inicio, nombreInicio] = menuDe(usuario)[0]!.enlaces[0]!
+  const pagina = paginasDe(usuario).find(([ruta]) => ruta === pathname)
+  if (!pagina || pathname === inicio) return null
+  const grupo = menuDe(usuario).find((g) => g.enlaces.some(([ruta]) => ruta === pathname))?.titulo
+  return (
+    <Breadcrumb className="mb-3">
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink asChild><Link to={inicio}>{nombreInicio}</Link></BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        {grupo && (
+          <>
+            <BreadcrumbItem>{grupo}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+          </>
+        )}
+        <BreadcrumbItem>
+          <BreadcrumbPage>{pagina[1]}</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   )
 }
 
