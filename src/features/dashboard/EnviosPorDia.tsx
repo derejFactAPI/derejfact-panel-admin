@@ -22,7 +22,7 @@ export function EnviosPorDia({ logs }: { logs: LogDgii[] }) {
   if (!datos.length) return null
   const corta = (d: unknown) => new Date(`${String(d)}T00:00:00`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' })
   return (
-    <Card className="shadow-none">
+    <Card>
       <CardHeader><CardTitle><h2 className="text-lg font-bold">Facturas por día según la DGII</h2></CardTitle></CardHeader>
       <CardContent><ChartContainer config={SERIES} className="aspect-auto h-56 w-full">
         <BarChart data={datos} accessibilityLayer>

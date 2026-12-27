@@ -11,8 +11,9 @@ import { Aislar } from '@/components/Aislar'
 import { Boton, Encabezado, Estado } from '@/components/basicos'
 import { Carga, EsqueletoBarras, EsqueletoLista, type Consulta } from '@/components/Cargas'
 import { useTodosLosPagos } from '@/features/pagos/todos'
+import { Button } from '@/components/ui/button'
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
 import { contar, resumenDgii, type Barra } from './resumen'
 
@@ -42,17 +43,19 @@ export default function Inicio() {
           Actualizar
         </Boton>
       </Encabezado>
-      <Aislar que="la conexión con la DGII"><Conexion /></Aislar>
-      <div className="mt-6 empty:hidden"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
-      <Aislar que="los totales"><Contadores /></Aislar>
-      <Aislar que="los avisos"><Atencion /></Aislar>
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <Bloque titulo="Suscripciones por plan"><PorPlan /></Bloque>
-        <Bloque titulo="Estado de las empresas"><PorEstado /></Bloque>
-        <Bloque titulo="Métodos de pago"><PorMetodo /></Bloque>
-        <Bloque titulo="Estado de las API Keys"><PorKey /></Bloque>
-        <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
-        <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
+      <div className="flex flex-col gap-6">
+        <Aislar que="la conexión con la DGII"><Conexion /></Aislar>
+        <Aislar que="la gráfica de facturas"><Envios /></Aislar>
+        <Aislar que="los totales"><Contadores /></Aislar>
+        <Aislar que="los avisos"><Atencion /></Aislar>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Bloque titulo="Suscripciones por plan"><PorPlan /></Bloque>
+          <Bloque titulo="Estado de las empresas"><PorEstado /></Bloque>
+          <Bloque titulo="Métodos de pago"><PorMetodo /></Bloque>
+          <Bloque titulo="Estado de las API Keys"><PorKey /></Bloque>
+          <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
+          <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
+        </div>
       </div>
     </>
   )
@@ -64,10 +67,10 @@ function Conexion() {
   const latencia = latenciaMediana()
   const fallo = logs.error && !logs.data
   return (
-    <section aria-label="Conexión con la DGII" className="grid gap-px overflow-hidden rounded-2xl bg-white/20 text-white sm:grid-cols-3">
+    <section aria-label="Conexión con la DGII" className="grid gap-4 sm:grid-cols-3">
       <Medida titulo="Aceptación de la DGII" valor={dgii?.aceptacion == null ? null : `${dgii.aceptacion.toLocaleString('es-DO')}%`} cargando={logs.isPending}>
         {fallo ? (
-          <>{logs.error.message} <button type="button" onClick={() => void logs.refetch()} className="font-semibold text-white underline">Volver a intentar</button></>
+          <>{logs.error.message} <Button type="button" variant="link" onClick={() => void logs.refetch()} className="h-auto p-0">Volver a intentar</Button></>
         ) : dgii && dgii.aceptacion !== null ? `${numero(dgii.aceptados)} aceptados y ${numero(dgii.errores)} con error, en los últimos ${numero(logs.data!.results.length)} registros` : 'Aparecerá con el primer envío a la DGII'}
       </Medida>
       <Medida titulo="Respuesta de la DGII" valor={dgii?.latencia == null ? null : `${numero(dgii.latencia)} ms`} cargando={logs.isPending}>
@@ -100,7 +103,7 @@ function Contadores() {
   const pendientes = usePagos('PENDIENTE')
   const secuenciales = useSecuenciales()
   return (
-    <ul className="my-6 grid grid-cols-2 gap-x-6 sm:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <Contador texto="Empresas activas" ruta="/empresas" consulta={empresas} valor={empresas.data?.filter((e) => e.activa && e.estado === 'ACTIVA').length} />
       <Contador texto="Suscripciones activas" ruta="/suscripciones" consulta={suscripciones} valor={suscripciones.data?.filter((s) => s.esta_activa).length} />
       <Contador texto="Paquetes activos" ruta="/paquetes" consulta={paquetes} valor={paquetes.data?.filter((p) => p.estado === 'ACTIVO').length} />
@@ -114,15 +117,25 @@ function Contadores() {
 }
 
 function Contador({ texto, ruta, consulta, valor }: { texto: string; ruta: string; consulta: Consulta; valor?: number }) {
+  const fallo = consulta.error && valor == null
   return (
-    <li className="border-b border-linea">
-      <Link to={ruta} className={cn('group block', consulta.error && valor == null ? 'pt-4' : 'py-4')}>
-        <span className="flex h-9 items-center text-3xl font-bold tracking-tight group-hover:text-marca">
-          {valor != null ? numero(valor) : consulta.error ? '—' : <Skeleton className="h-7 w-14" />}
-        </span>
-        <span className="text-tenue group-hover:text-marca">{texto}</span>
-      </Link>
-      {consulta.error && valor == null && <button type="button" onClick={() => void consulta.refetch()} className="mb-3 text-[14px] font-semibold text-mal underline">No cargó. Reintentar</button>}
+    <li>
+      {/* El enlace cubre toda la tarjeta; el botón de reintentar queda por encima. */}
+      <Card className="relative h-full gap-3 py-4 transition-colors hover:border-marca">
+        <CardHeader className="px-4">
+          <CardDescription>
+            <Link to={ruta} className="after:absolute after:inset-0 after:rounded-xl">{texto}</Link>
+          </CardDescription>
+          <CardTitle className="flex h-9 items-center text-3xl font-bold tracking-tight">
+            {valor != null ? numero(valor) : consulta.error ? '—' : <Skeleton className="h-7 w-14" />}
+          </CardTitle>
+        </CardHeader>
+        {fallo && (
+          <CardFooter className="px-4">
+            <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="relative h-auto p-0 text-mal">No cargó. Reintentar</Button>
+          </CardFooter>
+        )}
+      </Card>
     </li>
   )
 }
@@ -137,20 +150,26 @@ function Atencion() {
   const agotandose = secuenciales.data?.filter((s) => s.casi_agotado && !s.bloqueado) ?? []
   if (!sinCertificado.length && !bloqueados.length && !agotandose.length) return null
   return (
-    <section className="mb-8 rounded-2xl bg-aviso-suave p-5">
-      <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-aviso"><TriangleAlert className="size-5" aria-hidden />Necesita tu atención</h2>
-      <ul className="space-y-1.5">
-        {sinCertificado.length > 0 && (
-          <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
-        )}
-        {bloqueados.length > 0 && (
-          <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-        )}
-        {agotandose.length > 0 && (
-          <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-        )}
-      </ul>
-    </section>
+    <Card className="gap-3 bg-aviso-suave">
+      <CardHeader>
+        <CardTitle>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-aviso"><TriangleAlert className="size-5" aria-hidden />Necesita tu atención</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="space-y-1.5">
+          {sinCertificado.length > 0 && (
+            <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
+          )}
+          {bloqueados.length > 0 && (
+            <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+          )}
+          {agotandose.length > 0 && (
+            <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+          )}
+        </ul>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -216,11 +235,13 @@ function PagosRecientes() {
 
 function Medida({ titulo, valor, cargando, children }: { titulo: string; valor: string | null; cargando: boolean; children: ReactNode }) {
   return (
-    <div className="bg-campo p-6">
-      <h2 className="font-semibold">{titulo}</h2>
-      <p className="my-1 flex h-10 items-center text-4xl font-bold tracking-tight">{cargando ? <Skeleton className="h-8 w-28 bg-white/20" /> : (valor ?? 'Sin datos')}</p>
-      <div className="text-[14px] text-[#d5e2ff]">{cargando ? <Skeleton className="my-1 h-4 w-44 bg-white/15" /> : children}</div>
-    </div>
+    <Card className="gap-3">
+      <CardHeader>
+        <CardDescription><h2 className="font-semibold">{titulo}</h2></CardDescription>
+        <CardTitle className="flex h-10 items-center text-4xl font-bold tracking-tight">{cargando ? <Skeleton className="h-8 w-28" /> : (valor ?? 'Sin datos')}</CardTitle>
+      </CardHeader>
+      <CardContent className="text-[14px] text-tenue">{cargando ? <Skeleton className="my-1 h-4 w-44" /> : children}</CardContent>
+    </Card>
   )
 }
 
@@ -258,12 +279,20 @@ function Barras({ datos }: { datos: Barra[] }) {
 
 function Bloque({ titulo, ruta, children }: { titulo: string; ruta?: string; children: ReactNode }) {
   return (
-    <section>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold">{titulo}</h2>
-        {ruta && <Link to={ruta} className="font-semibold text-marca underline">Ver todo</Link>}
-      </div>
-      <Aislar que="este bloque">{children}</Aislar>
+    <section className="min-w-0">
+      <Card className="h-full gap-4">
+        <CardHeader>
+          <CardTitle><h2 className="text-lg font-bold">{titulo}</h2></CardTitle>
+          {ruta && (
+            <CardAction>
+              <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver todo</Link></Button>
+            </CardAction>
+          )}
+        </CardHeader>
+        <CardContent>
+          <Aislar que="este bloque">{children}</Aislar>
+        </CardContent>
+      </Card>
     </section>
   )
 }
