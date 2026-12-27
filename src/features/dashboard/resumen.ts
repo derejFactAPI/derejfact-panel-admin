@@ -39,3 +39,36 @@ export function contar<T>(lista: T[], grupo: (x: T) => string): Barra[] {
   const orden = [...cuenta].map(([texto, valor]) => ({ texto, valor })).sort((a, b) => b.valor - a.valor)
   return orden.length <= 7 ? orden : [...orden.slice(0, 6), { texto: 'Otros', valor: orden.slice(6).reduce((t, b) => t + b.valor, 0) }]
 }
+
+const DIA = 86_400_000
+
+/** Cuántas fechas caen en los `dias` que terminan `hace` días atrás. */
+export function enPeriodo(fechas: string[], ahora: number, dias: number, hace = 0) {
+  const fin = ahora - hace * DIA
+  return fechas.filter((f) => { const t = Date.parse(f); return t <= fin && t > fin - dias * DIA }).length
+}
+
+/** Total acumulado al final de cada una de las últimas `semanas`, de la más antigua a la de ahora. */
+export const acumulado = (fechas: string[], ahora: number, semanas = 12) =>
+  Array.from({ length: semanas }, (_, i) => fechas.filter((f) => Date.parse(f) <= ahora - (semanas - 1 - i) * 7 * DIA).length)
+
+/** Cuántas fechas hubo en cada una de las últimas `semanas`. */
+export const porSemana = (fechas: string[], ahora: number, semanas = 12) =>
+  Array.from({ length: semanas }, (_, i) => enPeriodo(fechas, ahora, 7, (semanas - 1 - i) * 7))
+
+/** Variación en porcentaje. Sin un valor anterior no hay con qué comparar. */
+export const variacion = (actual: number, anterior: number) => (anterior ? Math.round(((actual - anterior) / anterior) * 100) : null)
+
+/** Porcentaje de aceptación de cada día con respuesta, del más antiguo al más reciente. */
+export function aceptacionPorDia(logs: LogDgii[]) {
+  const dias = new Map<string, LogDgii[]>()
+  const vistos = new Set<string>()
+  for (const l of logs) {
+    // Como en el resumen: de cada comprobante cuenta solo su respuesta más reciente.
+    if (!l.comprobante || vistos.has(l.comprobante)) continue
+    vistos.add(l.comprobante)
+    const dia = l.creado_at.slice(0, 10)
+    dias.set(dia, [...(dias.get(dia) ?? []), l])
+  }
+  return [...dias].sort(([a], [b]) => a.localeCompare(b)).flatMap(([, l]) => resumenDgii(l).aceptacion ?? []).slice(-14)
+}

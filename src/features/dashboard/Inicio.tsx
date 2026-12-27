@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, EllipsisVertical, Minus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api, latenciaMediana } from '@/api/cliente'
@@ -12,15 +12,17 @@ import { Boton, Encabezado, Estado, Seccion } from '@/components/basicos'
 import { Carga, EsqueletoBarras, EsqueletoLista, type Consulta } from '@/components/Cargas'
 import { useTodosLosPagos } from '@/features/pagos/todos'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
-import { contar, resumenDgii, type Barra } from './resumen'
+import { acumulado, aceptacionPorDia, contar, enPeriodo, porSemana, resumenDgii, variacion, type Barra } from './resumen'
 
 // La librería de gráficos pesa: se carga después de lo demás.
 const Barras = lazy(() => import('./Barras').then((m) => ({ default: m.Barras })))
+const Tendencia = lazy(() => import('./Tendencia').then((m) => ({ default: m.Tendencia })))
 const EnviosPorDia = lazy(() => import('./EnviosPorDia').then((m) => ({ default: m.EnviosPorDia })))
 
 const useLogs = () => useQuery({ queryKey: ['/dgii/logs/', 'resumen'], queryFn: () => api.get<Pagina<LogDgii>>('/dgii/logs/', { page_size: 200 }) })
@@ -71,21 +73,108 @@ function Principales() {
   const empresas = useEmpresas()
   const suscripciones = useSuscripciones()
   const pendientes = usePagos('PENDIENTE')
+  const pagos = useTodosLosPagos()
   const logs = useLogs()
+  const [ahora] = useState(() => Date.now())
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
+  const dias = logs.data ? aceptacionPorDia(logs.data.results) : []
+  const altas = empresas.data?.map((e) => e.creado_at)
+  const inicios = suscripciones.data?.map((s) => s.fecha_inicio)
+  const cobros = pagos.data?.map((p) => p.creado_at)
   return (
-    <section aria-label="Cifras principales" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      <Cifra texto="Empresas activas" ruta="/empresas" consulta={empresas} valor={empresas.data && numero(empresas.data.filter((e) => e.activa && e.estado === 'ACTIVA').length)} pie={empresas.data && `de ${numero(empresas.data.length)} registradas`} />
-      <Cifra texto="Suscripciones activas" ruta="/suscripciones" consulta={suscripciones} valor={suscripciones.data && numero(suscripciones.data.filter((s) => s.esta_activa).length)} pie={suscripciones.data && `de ${numero(suscripciones.data.length)} en total`} />
-      <Cifra texto="Pagos por confirmar" ruta="/pagos" consulta={pendientes} valor={pendientes.data && numero(pendientes.data.length)} pie={pendientes.data && (pendientes.data.length ? 'Esperan tu revisión' : 'No hay nada pendiente')} />
-      <Cifra
-        texto="Aceptación de la DGII"
+    <section aria-label="Cifras principales" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Indicador
+        titulo="Empresas activas"
+        ruta="/empresas"
+        consulta={empresas}
+        valor={empresas.data && numero(empresas.data.filter((e) => e.activa && e.estado === 'ACTIVA').length)}
+        serie={altas && acumulado(altas, ahora)}
+        cambio={altas && variacion(altas.length, altas.length - enPeriodo(altas, ahora, 30))}
+        contra="registradas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Suscripciones activas"
+        ruta="/suscripciones"
+        consulta={suscripciones}
+        valor={suscripciones.data && numero(suscripciones.data.filter((s) => s.esta_activa).length)}
+        serie={inicios && acumulado(inicios, ahora)}
+        cambio={inicios && variacion(inicios.length, inicios.length - enPeriodo(inicios, ahora, 30))}
+        contra="iniciadas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Pagos por confirmar"
+        ruta="/pagos"
+        consulta={pendientes}
+        valor={pendientes.data && numero(pendientes.data.length)}
+        serie={cobros && porSemana(cobros, ahora)}
+        cambio={cobros && variacion(enPeriodo(cobros, ahora, 30), enPeriodo(cobros, ahora, 30, 30))}
+        contra="pagos registrados, vs. mes anterior"
+      />
+      <Indicador
+        titulo="Aceptación de la DGII"
         ruta="/logs-dgii"
         consulta={logs}
         valor={dgii ? (dgii.aceptacion === null ? 'Sin datos' : `${dgii.aceptacion.toLocaleString('es-DO')}%`) : undefined}
-        pie={dgii && (dgii.aceptacion === null ? 'Aparecerá con el primer envío' : `${numero(dgii.aceptados)} aceptados y ${numero(dgii.errores)} con error`)}
+        serie={logs.data && dias}
+        cambio={logs.data && (dias.length > 1 ? Math.round(dias.at(-1)! - dias.at(-2)!) : null)}
+        unidad=" pts"
+        contra="último día, vs. el anterior"
       />
     </section>
+  )
+}
+
+/** Cifra con su tendencia: cuánto cambió, la curva y el paso al detalle. */
+function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%', contra }: { titulo: string; ruta: string; consulta: Consulta; valor?: string; serie?: number[]; cambio?: number | null; unidad?: string; contra: string }) {
+  const fallo = consulta.error && valor == null
+  const sube = !!cambio && cambio > 0
+  const baja = !!cambio && cambio < 0
+  const Flecha = sube ? ArrowUp : baja ? ArrowDown : Minus
+  return (
+    <Card className="h-full gap-3 pt-4 pb-0">
+      <CardHeader className="px-4">
+        <CardTitle><h2 className="text-sm font-medium">{titulo}</h2></CardTitle>
+        <CardAction>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" className="-mt-2 -mr-2" aria-label={`Opciones de ${titulo}`}><EllipsisVertical aria-hidden /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => void consulta.refetch()}><RefreshCw />Actualizar</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-1 items-end justify-between gap-2 px-4">
+        <div className="min-w-0">
+          <div className="text-3xl font-semibold tracking-tight tabular-nums">{valor ?? (consulta.error ? '—' : <Skeleton className="h-9 w-20" />)}</div>
+          {fallo ? (
+            <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="h-auto p-0 text-mal">No cargó. Reintentar</Button>
+          ) : cambio === undefined ? (
+            <Skeleton className="mt-1 h-4 w-24" />
+          ) : (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {cambio === null ? 'Sin datos para comparar' : (
+                <>
+                  <span className={cn('mr-1 inline-flex items-center gap-0.5 font-medium', sube && 'text-ok', baja && 'text-mal')}>
+                    <Flecha className="size-3" aria-label={sube ? 'Subió' : baja ? 'Bajó' : 'Sin cambios'} />{numero(Math.abs(cambio))}{unidad}
+                  </span>
+                  <span className="block">{contra}</span>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        {serie && serie.length > 1 && (
+          <Suspense fallback={<Skeleton className="h-14 w-24 shrink-0" />}>
+            <Tendencia valores={serie} color={baja ? 'var(--mal)' : sube ? 'var(--ok)' : 'var(--grafica)'} />
+          </Suspense>
+        )}
+      </CardContent>
+      <CardFooter className="justify-end border-t px-4 py-2 [.border-t]:pt-2">
+        <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver informe</Link></Button>
+      </CardFooter>
+    </Card>
   )
 }
 
