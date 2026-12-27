@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Eye, X } from 'lucide-react'
+import { ChevronDown, Eye, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '@/api/cliente'
@@ -8,6 +8,8 @@ import { useEmpresas, useNombres } from '@/api/consultas'
 import type { LogDgii, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Boton, BotonIcono, Dato, Encabezado, Estado, Nota, SiNo } from '@/components/basicos'
+import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialogo } from '@/components/Dialogo'
 import { Periodo } from '@/components/Fechas'
 import { Filtro, Paginas, Tabla, type Columna } from '@/components/Tabla'
@@ -25,11 +27,12 @@ const Resultado = ({ log }: { log: LogDgii }) => {
 
 /** Cada comunicación con la DGII. Es el único sitio donde la API muestra el motivo de un rechazo. */
 export default function LogsDgii() {
-  const empresas = useEmpresas()
+  const usuario = useSesion().usuario
+  const superadmin = usuario?.rol === 'SUPERADMIN'
+  const empresas = useEmpresas(superadmin)
   const nombres = useNombres()
   const [q, setQ] = useSearchParams()
   const [ver, setVer] = useState<LogDgii | null>(null)
-  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
   const f = Object.fromEntries(FILTROS.map((k) => [k, q.get(k) ?? ''])) as Record<(typeof FILTROS)[number], string>
   const pagina = Math.max(0, Number(q.get('pagina') ?? 1) - 1 || 0)
   const cambiar = (valores: Record<string, string>) =>
@@ -90,7 +93,7 @@ export default function LogsDgii() {
         acciones={(l) => <BotonIcono etiqueta={`Ver el registro del ${fechaHora(l.creado_at)}`} icono={Eye} onClick={() => setVer(l)} />}
       />
       {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={(p) => filtrar('pagina', p ? String(p + 1) : '')} /></div>}
-      {ver && <Ficha log={ver} empresa={nombres.empresa(ver.empresa)} alCerrar={() => setVer(null)} />}
+      {ver && <Ficha log={ver} empresa={superadmin ? nombres.empresa(ver.empresa) : (usuario?.empresa_detalle?.razon_social ?? '')} alCerrar={() => setVer(null)} />}
     </>
   )
 }
@@ -115,8 +118,13 @@ function Ficha({ log: l, empresa, alCerrar }: { log: LogDgii; empresa: string; a
         <Dato nombre="Fecha">{fechaHora(l.creado_at)}</Dato>
         <Dato nombre="RNC de la empresa">{documento(l.empresa_rnc)}</Dato>
       </dl>
-      <details className="mt-6">
-        <summary className="cursor-pointer font-semibold text-marca">Datos técnicos</summary>
+      <Collapsible className="mt-6">
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="outline" className="group">
+            Datos técnicos<ChevronDown className="transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
         <dl className="mt-2">
           {/* En los envíos, la API guarda aquí el TrackId. */}
           <Dato nombre={l.tipo_operacion === 'ENVIO_ECF' ? 'Número de seguimiento (TrackId)' : 'Código de la DGII'}>{l.codigo_dgii || '—'}</Dato>
@@ -127,7 +135,8 @@ function Ficha({ log: l, empresa, alCerrar }: { log: LogDgii; empresa: string; a
           <Dato nombre="Dirección"><span className="break-all">{l.endpoint || '—'}</span></Dato>
         </dl>
         {l.respuesta_raw && <pre className="mt-2 overflow-x-auto rounded-lg bg-suave p-4 text-[13px]">{JSON.stringify(l.respuesta_raw, null, 2)}</pre>}
-      </details>
+        </CollapsibleContent>
+      </Collapsible>
     </Dialogo>
   )
 }

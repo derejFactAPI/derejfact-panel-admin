@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { api } from '@/api/cliente'
 import { duenoDelCorreo, useEmpresas, useUsuarios } from '@/api/consultas'
 import type { Empresa } from '@/api/tipos'
+import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Encabezado, Nota } from '@/components/basicos'
 import { Clave } from '@/components/Clave'
 import { Formulario, Texto, useFormulario } from '@/components/Formulario'
@@ -59,7 +60,7 @@ export default function NuevoCliente() {
       <ol className="mb-8 flex flex-wrap gap-x-6 gap-y-2">
         {PASOS.map((p, i) => (
           <li key={p} aria-current={i === paso ? 'step' : undefined} className={cn('flex items-center gap-2 font-semibold', i > paso ? 'text-tenue' : 'text-tinta')}>
-            <span className={cn('inline-flex size-7 items-center justify-center rounded-full text-[14px]', i <= paso ? 'bg-[#0a5cf0] text-white' : 'bg-suave')}>
+            <span className={cn('inline-flex size-7 items-center justify-center rounded-full text-[14px]', i <= paso ? 'bg-primary text-primary-foreground' : 'bg-suave')}>
               {i < paso ? <Check className="size-4" aria-label="Hecho" /> : i + 1}
             </span>
             {p}
@@ -144,17 +145,31 @@ function PasoAdmin({ empresa, alCrear }: { empresa: { id: string; razon_social: 
 function Listo({ empresa, admin, alEmpezar }: { empresa: { id: string; razon_social: string }; admin: string; alEmpezar: () => void }) {
   // Al salir de esta pantalla el borrador ya no sirve.
   useEffect(() => () => sessionStorage.removeItem(BORRADOR), [])
-  const enlace = 'flex items-center gap-3 rounded-xl border border-linea p-4 font-semibold hover:border-marca hover:bg-suave'
   return (
     <>
       <Nota tono="ok" titulo={`${empresa.razon_social} está registrada`}>
         {admin ? `${admin} la administra.` : 'Puedes añadir su administrador desde la ficha de la empresa.'}
       </Nota>
-      <h2 className="mt-7 mb-3 text-lg font-bold">Para que pueda facturar</h2>
+      <h2 className="mt-7 mb-3 text-lg font-semibold">Para que pueda facturar</h2>
       <div className="grid gap-3">
-        <Link className={enlace} to={`/suscripciones?nueva&empresa=${empresa.id}`}><Repeat className="size-5 text-marca" aria-hidden />Asignar un plan y su primer paquete</Link>
-        <Link className={enlace} to={`/api-keys?nueva&empresa=${empresa.id}`}><KeyRound className="size-5 text-marca" aria-hidden />Crear la API Key de su punto de venta</Link>
-        <button type="button" className={enlace} onClick={alEmpezar}><UserPlus className="size-5 text-marca" aria-hidden />Registrar otro cliente</button>
+        <Item asChild variant="outline">
+          <Link to={`/suscripciones?nueva&empresa=${empresa.id}`}>
+            <ItemMedia><Repeat className="size-5 text-marca" aria-hidden /></ItemMedia>
+            <ItemContent><ItemTitle>Asignar un plan y su primer paquete</ItemTitle></ItemContent>
+          </Link>
+        </Item>
+        <Item asChild variant="outline">
+          <Link to={`/api-keys?nueva&empresa=${empresa.id}`}>
+            <ItemMedia><KeyRound className="size-5 text-marca" aria-hidden /></ItemMedia>
+            <ItemContent><ItemTitle>Crear la API Key de su punto de venta</ItemTitle></ItemContent>
+          </Link>
+        </Item>
+        <Item asChild variant="outline" className="text-left hover:bg-accent/50">
+          <button type="button" onClick={alEmpezar}>
+            <ItemMedia><UserPlus className="size-5 text-marca" aria-hidden /></ItemMedia>
+            <ItemContent><ItemTitle>Registrar otro cliente</ItemTitle></ItemContent>
+          </button>
+        </Item>
       </div>
     </>
   )

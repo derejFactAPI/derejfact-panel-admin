@@ -91,13 +91,13 @@ export const EsqueletoPantalla = () => (
 
 /** El armazón del panel, mientras se comprueba la sesión. */
 export const EsqueletoMarco = () => (
-  <div className="min-h-dvh lg:pl-64">
-    <div aria-hidden className="fixed inset-y-0 left-0 w-64 space-y-3 bg-campo p-5 max-lg:hidden">
-      <Skeleton className="mb-6 h-9 w-40 bg-white/20" />
-      {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-7 bg-white/12" />)}
+  <div className="min-h-dvh md:pl-64">
+    <div aria-hidden className="fixed inset-y-0 left-0 w-64 space-y-3 border-r bg-sidebar p-4 max-md:hidden">
+      <Skeleton className="mb-6 h-9 w-40" />
+      {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-7" />)}
     </div>
-    <div aria-hidden className="h-14 bg-campo lg:hidden" />
-    <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8"><EsqueletoPantalla /></div>
+    <div aria-hidden className="h-14 border-b md:hidden" />
+    <div className="mx-auto max-w-[1320px] px-4 py-6 md:px-6"><EsqueletoPantalla /></div>
   </div>
 )
 

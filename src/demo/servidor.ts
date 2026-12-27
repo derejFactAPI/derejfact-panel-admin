@@ -25,7 +25,7 @@ export function activarDemo() {
     const u = yo()
     if (u.rol === 'SUPERADMIN') return filas
     if (ruta === 'empresas') return filas.filter((f) => f.id === u.empresa)
-    return ['usuarios', 'suscripciones', 'paquetes', 'secuenciales', 'dgii/logs'].includes(ruta) ? filas.filter((f) => f.empresa === u.empresa) : filas
+    return ['usuarios', 'suscripciones', 'paquetes', 'secuenciales', 'clientes', 'dgii/logs'].includes(ruta) ? filas.filter((f) => f.empresa === u.empresa) : filas
   }
 
   function atender(metodo: string, ruta: string, q: URLSearchParams, cuerpo: Fila): Response {

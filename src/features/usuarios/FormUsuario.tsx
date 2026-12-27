@@ -24,8 +24,8 @@ const esquema = (nuevo: boolean, yaRegistrado: (correo: string) => string | unde
 
 const AYUDA_ROL: Record<string, string> = {
   SUPERADMIN: 'Uno de nosotros: ve y cambia todo.',
-  ADMIN_EMPRESA: 'Administra su empresa y sus compradores.',
-  USUARIO_EMPRESA: 'Solo ve compradores, catálogos y logs de su empresa.',
+  ADMIN_EMPRESA: 'Ve su empresa, su certificado, sus secuencias y su consumo.',
+  USUARIO_EMPRESA: 'Solo ve el panel, los catálogos y los logs de su empresa.',
 }
 
 interface Props {

@@ -1,25 +1,26 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { api, latenciaMediana } from '@/api/cliente'
+import { latenciaMediana } from '@/api/cliente'
 import { ESTADOS_EMPRESA, ESTADOS_PAGO, METODOS_PAGO, textoDe } from '@/api/constantes'
 import { useApiKeys, useEmpresas, useNombres, usePagos, usePaquetes, usePlanes, useSecuenciales, useSuscripciones, useUsuarios } from '@/api/consultas'
-import type { ApiKey, LogDgii, Pagina } from '@/api/tipos'
+import type { ApiKey } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
-import { Boton, Encabezado, Estado } from '@/components/basicos'
-import { Carga, EsqueletoBarras, EsqueletoLista, type Consulta } from '@/components/Cargas'
+import { Boton, Encabezado, Estado, Seccion } from '@/components/basicos'
+import { Carga, EsqueletoBarras, EsqueletoLista } from '@/components/Cargas'
 import { useTodosLosPagos } from '@/features/pagos/todos'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
-import { contar, resumenDgii, type Barra } from './resumen'
+import { Comprobantes, Envios, Indicador, useLogs } from './piezas'
+import { acumulado, aceptacionPorDia, contar, enPeriodo, latenciaPorDia, porSemana, resumenDgii, variacion, type Barra } from './resumen'
 
 // La librería de gráficos pesa: se carga después de lo demás.
-const EnviosPorDia = lazy(() => import('./EnviosPorDia').then((m) => ({ default: m.EnviosPorDia })))
-
-const useLogs = () => useQuery({ queryKey: ['/dgii/logs/', 'resumen'], queryFn: () => api.get<Pagina<LogDgii>>('/dgii/logs/', { page_size: 200 }) })
+const Barras = lazy(() => import('./Barras').then((m) => ({ default: m.Barras })))
 
 /** Cada bloque pide lo suyo: si uno falla o tarda, los demás se ven igual. Las peticiones repetidas se comparten. */
 export default function Inicio() {
@@ -42,92 +43,159 @@ export default function Inicio() {
           Actualizar
         </Boton>
       </Encabezado>
-      <Aislar que="la conexión con la DGII"><Conexion /></Aislar>
-      <div className="mt-6 empty:hidden"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
-      <Aislar que="los totales"><Contadores /></Aislar>
-      <Aislar que="los avisos"><Atencion /></Aislar>
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <Bloque titulo="Suscripciones por plan"><PorPlan /></Bloque>
-        <Bloque titulo="Estado de las empresas"><PorEstado /></Bloque>
-        <Bloque titulo="Métodos de pago"><PorMetodo /></Bloque>
-        <Bloque titulo="Estado de las API Keys"><PorKey /></Bloque>
-        <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
-        <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
+      <div className="flex flex-col gap-4 md:gap-6">
+        <Aislar que="las cifras principales"><Principales /></Aislar>
+        <Aislar que="el conteo de comprobantes"><Comprobantes /></Aislar>
+        <div className="grid gap-4 md:gap-6 xl:grid-cols-3">
+          <div className="min-w-0 empty:hidden xl:col-span-2"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
+          <div className="min-w-0"><Aislar que="los avisos"><Atencion /></Aislar></div>
+        </div>
+        <Aislar que="los totales"><Totales /></Aislar>
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+          <Bloque titulo="Pagos recientes" ruta="/pagos?ver=TODOS"><PagosRecientes /></Bloque>
+          <Bloque titulo="Últimas empresas" ruta="/empresas"><UltimasEmpresas /></Bloque>
+          <Bloque titulo="Suscripciones por plan"><PorPlan /></Bloque>
+          <Bloque titulo="Estado de las empresas"><PorEstado /></Bloque>
+          <Bloque titulo="Métodos de pago"><PorMetodo /></Bloque>
+          <Bloque titulo="Estado de las API Keys"><PorKey /></Bloque>
+        </div>
       </div>
     </>
   )
 }
 
-function Conexion() {
+/** Lo que se mira primero: clientes, cobros pendientes y si la DGII está aceptando. */
+function Principales() {
+  const empresas = useEmpresas()
+  const suscripciones = useSuscripciones()
+  const pendientes = usePagos('PENDIENTE')
+  const pagos = useTodosLosPagos()
   const logs = useLogs()
+  const [ahora] = useState(() => Date.now())
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
-  const latencia = latenciaMediana()
-  const fallo = logs.error && !logs.data
+  const dias = logs.data ? aceptacionPorDia(logs.data.results) : []
+  const altas = empresas.data?.map((e) => e.creado_at)
+  const inicios = suscripciones.data?.map((s) => s.fecha_inicio)
+  const cobros = pagos.data?.map((p) => p.creado_at)
   return (
-    <section aria-label="Conexión con la DGII" className="grid gap-px overflow-hidden rounded-2xl bg-white/20 text-white sm:grid-cols-3">
-      <Medida titulo="Aceptación de la DGII" valor={dgii?.aceptacion == null ? null : `${dgii.aceptacion.toLocaleString('es-DO')}%`} cargando={logs.isPending}>
-        {fallo ? (
-          <>{logs.error.message} <button type="button" onClick={() => void logs.refetch()} className="font-semibold text-white underline">Volver a intentar</button></>
-        ) : dgii && dgii.aceptacion !== null ? `${numero(dgii.aceptados)} aceptados y ${numero(dgii.errores)} con error, en los últimos ${numero(logs.data!.results.length)} registros` : 'Aparecerá con el primer envío a la DGII'}
-      </Medida>
-      <Medida titulo="Respuesta de la DGII" valor={dgii?.latencia == null ? null : `${numero(dgii.latencia)} ms`} cargando={logs.isPending}>
-        Tiempo habitual de esos registros
-      </Medida>
-      <Medida titulo="Respuesta de la API" valor={latencia == null ? null : `${numero(latencia)} ms`} cargando={latencia == null && logs.isPending}>
-        Medida desde este navegador
-      </Medida>
+    <section aria-label="Cifras principales" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Indicador
+        titulo="Empresas activas"
+        ruta="/empresas"
+        consulta={empresas}
+        valor={empresas.data && numero(empresas.data.filter((e) => e.activa && e.estado === 'ACTIVA').length)}
+        serie={altas && acumulado(altas, ahora)}
+        cambio={altas && variacion(altas.length, altas.length - enPeriodo(altas, ahora, 30))}
+        contra="registradas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Suscripciones activas"
+        ruta="/suscripciones"
+        consulta={suscripciones}
+        valor={suscripciones.data && numero(suscripciones.data.filter((s) => s.esta_activa).length)}
+        serie={inicios && acumulado(inicios, ahora)}
+        cambio={inicios && variacion(inicios.length, inicios.length - enPeriodo(inicios, ahora, 30))}
+        contra="iniciadas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Pagos por confirmar"
+        ruta="/pagos"
+        consulta={pendientes}
+        valor={pendientes.data && numero(pendientes.data.length)}
+        serie={cobros && porSemana(cobros, ahora)}
+        cambio={cobros && variacion(enPeriodo(cobros, ahora, 30), enPeriodo(cobros, ahora, 30, 30))}
+        contra="pagos registrados, vs. mes anterior"
+      />
+      <Indicador
+        titulo="Aceptación de la DGII"
+        ruta="/logs-dgii"
+        consulta={logs}
+        valor={dgii ? (dgii.aceptacion === null ? 'Sin datos' : `${dgii.aceptacion.toLocaleString('es-DO')}%`) : undefined}
+        serie={logs.data && dias}
+        cambio={logs.data && (dias.length > 1 ? Math.round(dias.at(-1)! - dias.at(-2)!) : null)}
+        unidad=" pts"
+        contra="último día, vs. el anterior"
+      />
     </section>
   )
 }
 
-function Envios() {
-  const logs = useLogs()
-  const esqueleto = <Skeleton className="h-76 rounded-xl" />
-  // Si falla, ya lo dice el bloque de arriba, que usa los mismos registros.
-  if (logs.error && !logs.data) return null
-  return logs.data ? <Suspense fallback={esqueleto}><EnviosPorDia logs={logs.data.results} /></Suspense> : esqueleto
-}
-
 const caducada = (k: ApiKey) => !!k.expira_at && new Date(k.expira_at) < new Date()
 
-function Contadores() {
-  const empresas = useEmpresas()
-  const suscripciones = useSuscripciones()
+function Totales() {
   const paquetes = usePaquetes()
   const keys = useApiKeys()
   const usuarios = useUsuarios()
   const planes = usePlanes()
-  const pendientes = usePagos('PENDIENTE')
   const secuenciales = useSecuenciales()
+  const logs = useLogs()
+  const [ahora] = useState(() => Date.now())
+  const dgii = logs.data ? resumenDgii(logs.data.results) : null
+  const latencia = latenciaMediana()
+  const tiempos = logs.data ? latenciaPorDia(logs.data.results) : []
+  const milisegundos = (v: number | null) => (v === null ? 'Sin datos' : `${numero(v)} ms`)
+
+  const activos = paquetes.data?.filter((p) => p.estado === 'ACTIVO')
+  const compras = paquetes.data?.map((p) => p.fecha_compra)
+  const comprados = paquetes.data?.map((p) => p.total_comprobantes)
+  const claves = keys.data?.map((k) => k.creado_at)
+  const personas = usuarios.data?.map((u) => u.creado_at)
   return (
-    <ul className="my-6 grid grid-cols-2 gap-x-6 sm:grid-cols-4">
-      <Contador texto="Empresas activas" ruta="/empresas" consulta={empresas} valor={empresas.data?.filter((e) => e.activa && e.estado === 'ACTIVA').length} />
-      <Contador texto="Suscripciones activas" ruta="/suscripciones" consulta={suscripciones} valor={suscripciones.data?.filter((s) => s.esta_activa).length} />
-      <Contador texto="Paquetes activos" ruta="/paquetes" consulta={paquetes} valor={paquetes.data?.filter((p) => p.estado === 'ACTIVO').length} />
-      <Contador texto="API Keys activas" ruta="/api-keys" consulta={keys} valor={keys.data?.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length} />
-      <Contador texto="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data?.length} />
-      <Contador texto="Planes activos" ruta="/planes" consulta={planes} valor={planes.data?.filter((p) => p.activo).length} />
-      <Contador texto="Pagos por confirmar" ruta="/pagos" consulta={pendientes} valor={pendientes.data?.length} />
-      <Contador texto="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data?.filter((s) => s.bloqueado).length} />
-    </ul>
+    <section aria-label="Actividad y sistema" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Indicador
+        titulo="Comprobantes sin usar"
+        ruta="/paquetes"
+        consulta={paquetes}
+        valor={activos && numero(activos.reduce((t, p) => t + p.comprobantes_restantes, 0))}
+        serie={compras && porSemana(compras, ahora, 12, comprados)}
+        cambio={compras && variacion(enPeriodo(compras, ahora, 30, 0, comprados), enPeriodo(compras, ahora, 30, 30, comprados))}
+        contra="asignados, vs. mes anterior"
+      />
+      <Indicador
+        titulo="Paquetes activos"
+        ruta="/paquetes"
+        consulta={paquetes}
+        valor={activos && numero(activos.length)}
+        serie={compras && porSemana(compras, ahora)}
+        cambio={compras && variacion(enPeriodo(compras, ahora, 30), enPeriodo(compras, ahora, 30, 30))}
+        contra="paquetes nuevos, vs. mes anterior"
+      />
+      <Indicador
+        titulo="API Keys activas"
+        ruta="/api-keys"
+        consulta={keys}
+        valor={keys.data && numero(keys.data.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length)}
+        serie={claves && acumulado(claves, ahora)}
+        cambio={claves && variacion(claves.length, claves.length - enPeriodo(claves, ahora, 30))}
+        contra="creadas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Usuarios"
+        ruta="/usuarios"
+        consulta={usuarios}
+        valor={personas && numero(personas.length)}
+        serie={personas && acumulado(personas, ahora)}
+        cambio={personas && variacion(personas.length, personas.length - enPeriodo(personas, ahora, 30))}
+        contra="registrados, vs. hace un mes"
+      />
+      <Indicador titulo="Planes activos" ruta="/planes" consulta={planes} valor={planes.data && numero(planes.data.filter((p) => p.activo).length)} nota={planes.data && `de ${numero(planes.data.length)} en el catálogo`} />
+      <Indicador titulo="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data && numero(secuenciales.data.filter((s) => s.bloqueado).length)} nota={secuenciales.data && `de ${numero(secuenciales.data.length)} secuencias registradas`} />
+      <Indicador
+        titulo="Respuesta de la DGII"
+        ruta="/logs-dgii"
+        consulta={logs}
+        valor={dgii ? milisegundos(dgii.latencia) : undefined}
+        serie={logs.data && tiempos}
+        cambio={logs.data && (tiempos.length > 1 ? variacion(tiempos.at(-1)!, tiempos.at(-2)!) : null)}
+        menosEsMejor
+        contra="último día, vs. el anterior"
+      />
+      <Indicador titulo="Respuesta de la API" ruta="/logs-dgii" consulta={logs} valor={latencia === null ? undefined : milisegundos(latencia)} nota="Medida desde este navegador" />
+    </section>
   )
 }
 
-function Contador({ texto, ruta, consulta, valor }: { texto: string; ruta: string; consulta: Consulta; valor?: number }) {
-  return (
-    <li className="border-b border-linea">
-      <Link to={ruta} className={cn('group block', consulta.error && valor == null ? 'pt-4' : 'py-4')}>
-        <span className="flex h-9 items-center text-3xl font-bold tracking-tight group-hover:text-marca">
-          {valor != null ? numero(valor) : consulta.error ? '—' : <Skeleton className="h-7 w-14" />}
-        </span>
-        <span className="text-tenue group-hover:text-marca">{texto}</span>
-      </Link>
-      {consulta.error && valor == null && <button type="button" onClick={() => void consulta.refetch()} className="mb-3 text-[14px] font-semibold text-mal underline">No cargó. Reintentar</button>}
-    </li>
-  )
-}
-
-/** Solo aparece cuando hay algo que hacer. Si una lista no llega, su contador ya lo dice. */
+/** Lo que hay que hacer. Si una lista no llega, su cifra ya lo dice. */
 function Atencion() {
   const empresas = useEmpresas()
   const secuenciales = useSecuenciales()
@@ -135,22 +203,34 @@ function Atencion() {
   const sinCertificado = empresas.data?.filter((e) => e.estado === 'PENDIENTE_CERTIFICADO') ?? []
   const bloqueados = secuenciales.data?.filter((s) => s.bloqueado) ?? []
   const agotandose = secuenciales.data?.filter((s) => s.casi_agotado && !s.bloqueado) ?? []
-  if (!sinCertificado.length && !bloqueados.length && !agotandose.length) return null
+  const listo = !!empresas.data && !!secuenciales.data
+  const nada = !sinCertificado.length && !bloqueados.length && !agotandose.length
   return (
-    <section className="mb-8 rounded-2xl bg-aviso-suave p-5">
-      <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-aviso"><TriangleAlert className="size-5" aria-hidden />Necesita tu atención</h2>
-      <ul className="space-y-1.5">
-        {sinCertificado.length > 0 && (
-          <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
+    <Card className="h-full gap-4">
+      <CardHeader>
+        <CardTitle>
+          <h2 className="flex items-center gap-2 text-base font-semibold"><TriangleAlert className="size-4 text-aviso" aria-hidden />Necesita tu atención</h2>
+        </CardTitle>
+        <CardDescription>Lo que puede impedir que una empresa facture.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {nada ? (
+          listo ? <p className="text-muted-foreground">Todo al día.</p> : <Skeleton className="h-20" />
+        ) : (
+          <ItemGroup className="gap-2">
+            {sinCertificado.length > 0 && (
+              <Aviso ruta="/empresas?estado=PENDIENTE_CERTIFICADO" titulo={sinCertificado.length === 1 ? '1 empresa sin certificado digital' : `${sinCertificado.length} empresas sin certificado digital`} quienes={sinCertificado.map((e) => e.razon_social)} />
+            )}
+            {bloqueados.length > 0 && (
+              <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+            )}
+            {agotandose.length > 0 && (
+              <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
+            )}
+          </ItemGroup>
         )}
-        {bloqueados.length > 0 && (
-          <Aviso ruta="/secuenciales?estado=bloqueado" titulo={bloqueados.length === 1 ? '1 secuencia bloqueada' : `${bloqueados.length} secuencias bloqueadas`} quienes={bloqueados.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-        )}
-        {agotandose.length > 0 && (
-          <Aviso ruta="/secuenciales?estado=agotandose" titulo={agotandose.length === 1 ? '1 secuencia casi agotada' : `${agotandose.length} secuencias casi agotadas`} quienes={agotandose.map((s) => `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}`)} />
-        )}
-      </ul>
-    </section>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -161,7 +241,7 @@ function PorPlan() {
     <Carga de={[suscripciones, planes]} esqueleto={<EsqueletoBarras />}>
       {() => {
         const nombre = new Map(planes.data!.map((p) => [p.id, p.nombre]))
-        return <Barras datos={contar(suscripciones.data!.filter((s) => s.esta_activa), (s) => nombre.get(s.plan) ?? '—')} />
+        return <Grafica datos={contar(suscripciones.data!.filter((s) => s.esta_activa), (s) => nombre.get(s.plan) ?? '—')} />
       }}
     </Carga>
   )
@@ -169,17 +249,17 @@ function PorPlan() {
 
 function PorEstado() {
   const empresas = useEmpresas()
-  return <Carga de={empresas} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(empresas.data!, (e) => textoDe(ESTADOS_EMPRESA, e.estado))} />}</Carga>
+  return <Carga de={empresas} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(empresas.data!, (e) => textoDe(ESTADOS_EMPRESA, e.estado))} />}</Carga>
 }
 
 function PorMetodo() {
   const pagos = usePagos('CONFIRMADO')
-  return <Carga de={pagos} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(pagos.data!.filter((p) => p.metodo_pago), (p) => textoDe(METODOS_PAGO, p.metodo_pago))} />}</Carga>
+  return <Carga de={pagos} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(pagos.data!.filter((p) => p.metodo_pago), (p) => textoDe(METODOS_PAGO, p.metodo_pago))} />}</Carga>
 }
 
 function PorKey() {
   const keys = useApiKeys()
-  return <Carga de={keys} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(keys.data!, (k) => (k.revocado_at ? 'Revocada' : !k.activa ? 'Inactiva' : caducada(k) ? 'Expirada' : 'Activa'))} />}</Carga>
+  return <Carga de={keys} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(keys.data!, (k) => (k.revocado_at ? 'Revocada' : !k.activa ? 'Inactiva' : caducada(k) ? 'Expirada' : 'Activa'))} />}</Carga>
 }
 
 const NADA = <p className="py-3 text-tenue">Todavía no hay nada.</p>
@@ -189,11 +269,11 @@ function UltimasEmpresas() {
   return (
     <Carga de={empresas} esqueleto={<EsqueletoLista filas={5} />}>
       {() => !empresas.data!.length ? NADA : (
-        <ul>
+        <ItemGroup>
           {[...empresas.data!].sort((a, b) => b.creado_at.localeCompare(a.creado_at)).slice(0, 5).map((e) => (
             <Linea key={e.id} ruta={`/empresas?ver=${e.id}`} titulo={e.razon_social} texto={fecha(e.creado_at)}><Estado de={ESTADOS_EMPRESA} valor={e.estado} /></Linea>
           ))}
-        </ul>
+        </ItemGroup>
       )}
     </Carga>
   )
@@ -204,80 +284,56 @@ function PagosRecientes() {
   return (
     <Carga de={pagos} esqueleto={<EsqueletoLista filas={5} />}>
       {() => !pagos.data!.length ? NADA : (
-        <ul>
+        <ItemGroup>
           {pagos.data!.slice(0, 5).map((p) => (
             <Linea key={p.id} ruta={`/pagos?ver=${p.estado}`} titulo={p.empresa_nombre} texto={`${dinero(p.monto, p.moneda)}, ${fechaHora(p.creado_at)}`}><Estado de={ESTADOS_PAGO} valor={p.estado} /></Linea>
           ))}
-        </ul>
+        </ItemGroup>
       )}
     </Carga>
   )
 }
 
-function Medida({ titulo, valor, cargando, children }: { titulo: string; valor: string | null; cargando: boolean; children: ReactNode }) {
+function Aviso({ ruta, titulo, quienes }: { ruta: string; titulo: string; quienes: string[] }) {
   return (
-    <div className="bg-campo p-6">
-      <h2 className="font-semibold">{titulo}</h2>
-      <p className="my-1 flex h-10 items-center text-4xl font-bold tracking-tight">{cargando ? <Skeleton className="h-8 w-28 bg-white/20" /> : (valor ?? 'Sin datos')}</p>
-      <div className="text-[14px] text-[#d5e2ff]">{cargando ? <Skeleton className="my-1 h-4 w-44 bg-white/15" /> : children}</div>
+    <div role="listitem">
+      <Item asChild variant="outline" size="sm">
+        <Link to={ruta}>
+          <ItemContent>
+            <ItemTitle>{titulo}</ItemTitle>
+            <ItemDescription>{quienes.slice(0, 3).join('; ')}{quienes.length > 3 && ` y ${quienes.length - 3} más`}</ItemDescription>
+          </ItemContent>
+        </Link>
+      </Item>
     </div>
   )
 }
 
-function Aviso({ ruta, titulo, quienes }: { ruta: string; titulo: string; quienes: string[] }) {
-  return (
-    <li>
-      <Link to={ruta} className="font-semibold underline">{titulo}</Link>
-      <span className="text-tenue">: {quienes.slice(0, 3).join('; ')}{quienes.length > 3 && ` y ${quienes.length - 3} más`}</span>
-    </li>
-  )
-}
-
-/** Barras de un solo color: comparan cantidades y cada una lleva su nombre y su cifra. */
-function Barras({ datos }: { datos: Barra[] }) {
-  const mayor = Math.max(1, ...datos.map((d) => d.valor))
-  const total = datos.reduce((t, d) => t + d.valor, 0)
+function Grafica({ datos }: { datos: Barra[] }) {
   if (!datos.length) return <p className="text-tenue">Todavía no hay datos.</p>
-  return (
-    <dl className="grid grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-x-4 gap-y-2.5">
-        {datos.map((d) => (
-          <div key={d.texto} className="contents" title={`${d.texto}: ${numero(d.valor)} (${Math.round((d.valor / total) * 100)}%)`}>
-            <dt className="max-w-44 truncate">{d.texto}</dt>
-            <dd className="contents">
-              <span aria-hidden className="block h-3.5 rounded-r bg-marca" style={{ width: `${(d.valor / mayor) * 100}%` }} />
-              <span className="text-right">
-                <strong>{numero(d.valor)}</strong>
-                <span className="ml-2 inline-block w-9 text-[14px] text-tenue">{Math.round((d.valor / total) * 100)}%</span>
-              </span>
-            </dd>
-          </div>
-        ))}
-    </dl>
-  )
+  return <Suspense fallback={<EsqueletoBarras />}><Barras datos={datos} /></Suspense>
 }
 
 function Bloque({ titulo, ruta, children }: { titulo: string; ruta?: string; children: ReactNode }) {
   return (
-    <section>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold">{titulo}</h2>
-        {ruta && <Link to={ruta} className="font-semibold text-marca underline">Ver todo</Link>}
-      </div>
+    <Seccion titulo={titulo} accion={ruta && <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver todo</Link></Button>}>
       <Aislar que="este bloque">{children}</Aislar>
-    </section>
+    </Seccion>
   )
 }
 
 function Linea({ ruta, titulo, texto, children }: { ruta: string; titulo: string; texto: string; children: ReactNode }) {
   return (
-    <li className="border-b border-linea last:border-0">
-      <Link to={ruta} className="flex items-center justify-between gap-4 py-2.5 hover:text-marca">
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{titulo}</span>
-          <span className="block text-[14px] text-tenue">{texto}</span>
-        </span>
-        {children}
-      </Link>
-    </li>
+    <div role="listitem" className="border-b border-linea last:border-0">
+      <Item asChild size="sm" className="flex-nowrap px-1">
+        <Link to={ruta}>
+          <ItemContent>
+            <ItemTitle><span className="truncate">{titulo}</span></ItemTitle>
+            <ItemDescription>{texto}</ItemDescription>
+          </ItemContent>
+          <ItemActions>{children}</ItemActions>
+        </Link>
+      </Item>
+    </div>
   )
 }

@@ -30,8 +30,8 @@ export function Dialogo({ titulo, texto, alCerrar, children, tipo = 'centro', an
       <Sheet open onOpenChange={alCambiar}>
         <SheetContent {...sinTexto} onInteractOutside={(e) => enUnAviso(e) && e.preventDefault()} className="w-full gap-0 sm:max-w-lg">
           <SheetHeader className="p-6 pr-12 pb-4">
-            <SheetTitle className="text-xl leading-snug font-bold break-words">{titulo}</SheetTitle>
-            {texto && <SheetDescription className="text-[15px]">{texto}</SheetDescription>}
+            <SheetTitle className="text-lg leading-snug font-semibold break-words">{titulo}</SheetTitle>
+            {texto && <SheetDescription className="text-sm">{texto}</SheetDescription>}
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6"><Aislar>{children}</Aislar></div>
         </SheetContent>
@@ -49,8 +49,8 @@ export function Dialogo({ titulo, texto, alCerrar, children, tipo = 'centro', an
         className={cn('flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0', ancho)}
       >
         <DialogHeader className="p-6 pr-12 pb-4 text-left">
-          <DialogTitle className="text-xl leading-snug font-bold break-words">{titulo}</DialogTitle>
-          {texto && <DialogDescription className="text-[15px]">{texto}</DialogDescription>}
+          <DialogTitle className="text-lg leading-snug font-semibold break-words">{titulo}</DialogTitle>
+          {texto && <DialogDescription className="text-sm">{texto}</DialogDescription>}
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6"><Aislar>{children}</Aislar></div>
       </DialogContent>
@@ -76,8 +76,8 @@ export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, alC
     <AlertDialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-xl font-bold">{titulo}</AlertDialogTitle>
-          <AlertDialogDescription className="text-[15px]">{texto}</AlertDialogDescription>
+          <AlertDialogTitle className="text-lg font-semibold">{titulo}</AlertDialogTitle>
+          <AlertDialogDescription className="text-sm">{texto}</AlertDialogDescription>
         </AlertDialogHeader>
         <form
           className="flex flex-col gap-5"

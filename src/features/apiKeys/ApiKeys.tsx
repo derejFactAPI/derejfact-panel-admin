@@ -5,7 +5,8 @@ import { api } from '@/api/cliente'
 import { PERMISOS, textoDe, VENTANAS } from '@/api/constantes'
 import { useApiKeys, useCambio } from '@/api/consultas'
 import type { ApiKey } from '@/api/tipos'
-import { Boton, BotonIcono, Dato, Encabezado, Etiqueta } from '@/components/basicos'
+import { Boton, BotonIcono, Dato, Encabezado, Etiqueta, Seccion } from '@/components/basicos'
+import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { fecha, fechaHora, numero } from '@/lib/formato'
@@ -143,8 +144,15 @@ export default function ApiKeys() {
             <Dato nombre="Último uso">{ver.ultimo_uso_at ? `${fechaHora(ver.ultimo_uso_at)}${ver.ultimo_uso_ip ? ` desde ${ver.ultimo_uso_ip}` : ''}` : 'Sin usar'}</Dato>
             <Dato nombre="Creada">{fechaHora(ver.creado_at)}</Dato>
           </dl>
-          <h3 className="mt-6 mb-2 font-bold">Qué puede hacer</h3>
-          <ul className="space-y-1">{ver.scopes.map((s) => <li key={s}>{PERMISOS.find((x) => x.valor === s)?.texto ?? s}</li>)}</ul>
+          <Seccion titulo="Qué puede hacer" nivel={3} className="mt-5 shadow-none">
+            <ItemGroup className="gap-2">
+              {ver.scopes.map((s) => (
+                <Item key={s} role="listitem" variant="muted" size="sm">
+                  <ItemContent><ItemTitle>{PERMISOS.find((x) => x.valor === s)?.texto ?? s}</ItemTitle></ItemContent>
+                </Item>
+              ))}
+            </ItemGroup>
+          </Seccion>
         </Dialogo>
       )}
     </>

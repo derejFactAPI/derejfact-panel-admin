@@ -3,8 +3,10 @@ import type { ComponentProps, ReactNode } from 'react'
 import { textoDe, type Opcion, type Tono } from '@/api/constantes'
 import { cn } from '@/lib/cn'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert'
+import { Avatar, AvatarFallback } from './ui/avatar'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Progress } from './ui/progress'
 import { Spinner } from './ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
@@ -55,11 +57,37 @@ export function Encabezado({ titulo, texto, children }: { titulo: string; texto:
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl leading-tight font-bold tracking-tight">{titulo}</h1>
-        <p className="mt-1 max-w-[80ch] text-tenue">{texto}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+        <p className="mt-1 max-w-[80ch] text-muted-foreground">{texto}</p>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
+  )
+}
+
+/** Un bloque de pantalla: tarjeta con su título y, si hace falta, una acción a la derecha. */
+export function Seccion({ titulo, accion, nivel = 2, className, children }: { titulo: string; accion?: ReactNode; nivel?: 2 | 3; className?: string; children: ReactNode }) {
+  const Titulo = `h${nivel}` as const
+  return (
+    <section className="min-w-0">
+      <Card className={cn('h-full gap-4', className)}>
+        <CardHeader>
+          <CardTitle><Titulo className="text-base leading-snug font-semibold break-words">{titulo}</Titulo></CardTitle>
+          {accion && <CardAction>{accion}</CardAction>}
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
+    </section>
+  )
+}
+
+/** La API no guarda fotos: se muestran las iniciales. El nombre va escrito al lado, así que no se lee dos veces. */
+export function Iniciales({ nombre, className }: { nombre: string; className?: string }) {
+  const [primera = '', segunda = ''] = nombre.trim().split(/\s+/)
+  return (
+    <Avatar size="lg" aria-hidden>
+      <AvatarFallback className={cn('bg-marca-suave font-semibold text-marca-fuerte', className)}>{(primera.charAt(0) + segunda.charAt(0)).toUpperCase()}</AvatarFallback>
+    </Avatar>
   )
 }
 

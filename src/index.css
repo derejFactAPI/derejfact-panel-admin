@@ -1,25 +1,24 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/geist';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'] *)));
 
 /* Todos los colores del panel salen de aquí. */
-/* «light» también se puede fijar en una parte de la página: el acceso siempre es blanco. */
 :root,
 [data-theme='light'] {
   --fondo: #ffffff;
   --panel: #ffffff;
-  --suave: #f2f6ff;
-  --linea: #dbe4f5;
-  --campo-borde: #b7c5e2;
-  --tinta: #0b1b3a;
-  --tenue: #52617f;
-  --marca: #0a5cf0;
-  --marca-fuerte: #0847bd;
-  --marca-suave: #e3edff;
-  --campo: #0a3da8;
-  --campo-hondo: #072c7d;
+  --suave: #f5f5f5;
+  --linea: #e5e5e5;
+  --campo-borde: #e5e5e5;
+  --tinta: #0a0a0a;
+  --tenue: #737373;
+  --marca: #171717;
+  --marca-fuerte: #171717;
+  --marca-suave: #f5f5f5;
+  --barra: #fafafa;
+  --grafica: #0a5cf0;
   --ok: #0b7a45;
   --ok-suave: #dff5e8;
   --aviso: #8a5200;
@@ -29,18 +28,18 @@
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --fondo: #071127;
-  --panel: #0c1936;
-  --suave: #11224a;
-  --linea: #213765;
-  --campo-borde: #3a5594;
-  --tinta: #eef3ff;
-  --tenue: #a5b5d6;
-  --marca: #6ba3ff;
-  --marca-fuerte: #8fbaff;
-  --marca-suave: #17336b;
-  --campo: #0b358f;
-  --campo-hondo: #0a1f52;
+  --fondo: #0a0a0a;
+  --panel: #171717;
+  --suave: #262626;
+  --linea: #2e2e2e;
+  --campo-borde: #404040;
+  --tinta: #fafafa;
+  --tenue: #a1a1a1;
+  --marca: #fafafa;
+  --marca-fuerte: #fafafa;
+  --marca-suave: #262626;
+  --barra: #171717;
+  --grafica: #3b82f6;
   --ok: #63d79a;
   --ok-suave: #0f3a29;
   --aviso: #f6c368;
@@ -73,8 +72,15 @@
   --radius-lg: 0.625rem;
   --color-border: var(--linea);
   --color-input: var(--campo-borde);
-  --color-ring: var(--marca);
-  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --color-ring: #a1a1a1;
+  --color-grafica: var(--grafica);
+  --color-sidebar: var(--barra);
+  --color-sidebar-foreground: var(--tinta);
+  --color-sidebar-accent: var(--suave);
+  --color-sidebar-accent-foreground: var(--tinta);
+  --color-sidebar-border: var(--linea);
+  --color-sidebar-ring: #a1a1a1;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
   --color-fondo: var(--fondo);
   --color-panel: var(--panel);
   --color-suave: var(--suave);
@@ -84,8 +90,6 @@
   --color-marca: var(--marca);
   --color-marca-fuerte: var(--marca-fuerte);
   --color-marca-suave: var(--marca-suave);
-  --color-campo: var(--campo);
-  --color-campo-hondo: var(--campo-hondo);
   --color-ok: var(--ok);
   --color-ok-suave: var(--ok-suave);
   --color-aviso: var(--aviso);
@@ -101,7 +105,7 @@
     border-color: var(--linea);
   }
   body {
-    @apply bg-fondo text-tinta font-sans text-[15px] leading-normal antialiased;
+    @apply bg-fondo text-tinta font-sans text-sm leading-normal antialiased;
   }
   button:not(:disabled),
   [role='button'],
