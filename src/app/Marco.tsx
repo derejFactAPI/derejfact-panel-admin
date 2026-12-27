@@ -7,6 +7,7 @@ import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate 
 import { useSalud } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
 import { Aislar } from '@/components/Aislar'
+import { Iniciales } from '@/components/basicos'
 import { ErrorCarga, EsqueletoMarco, EsqueletoPantalla } from '@/components/Cargas'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -175,7 +176,7 @@ function Cuenta({ usuario, alElegir }: { usuario: Usuario; alElegir?: () => void
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-3 bg-campo-hondo px-4 py-3 text-left outline-none hover:bg-black/40 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset">
-        <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white font-bold text-[#0a3da8]">{nombre[0]?.toUpperCase()}</span>
+        <Iniciales nombre={nombre} className="bg-white text-[#0a3da8]" />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold">{nombre}</span>
           <span className="block truncate text-[13px] text-[#c3d6ff]">{usuario.email}</span>

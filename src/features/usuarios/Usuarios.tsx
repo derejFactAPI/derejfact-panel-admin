@@ -4,14 +4,14 @@ import { ROLES } from '@/api/constantes'
 import { useUsuarios } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, Estado, SiNo } from '@/components/basicos'
+import { Boton, BotonIcono, Encabezado, Estado, Iniciales, SiNo } from '@/components/basicos'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { FormUsuario } from './FormUsuario'
 
 const nombreDe = (u: Usuario) => `${u.nombre} ${u.apellido}`.trim() || u.email
 
 const COLUMNAS: Columna<Usuario>[] = [
-  { titulo: 'Nombre', celda: nombreDe, orden: nombreDe },
+  { titulo: 'Nombre', celda: (u) => <span className="flex items-center gap-3"><Iniciales nombre={nombreDe(u)} />{nombreDe(u)}</span>, orden: nombreDe },
   { titulo: 'Correo', celda: (u) => u.email, orden: (u) => u.email },
   { titulo: 'Rol', celda: (u) => <Estado de={ROLES} valor={u.rol} />, orden: (u) => u.rol },
   { titulo: 'Empresa', celda: (u) => u.empresa_detalle?.razon_social ?? '—', orden: (u) => u.empresa_detalle?.razon_social ?? '' },

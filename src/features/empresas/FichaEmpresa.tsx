@@ -6,12 +6,12 @@ import { api } from '@/api/cliente'
 import { CICLOS, ESTADOS_EMPRESA, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
 import { useApiKeys, useNombres, usePaquetes, useSuscripciones, useUsuarios } from '@/api/consultas'
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
-import { Boton, Dato, Estado, Seccion, SiNo, Uso } from '@/components/basicos'
+import { Boton, Dato, Estado, Iniciales, Seccion, SiNo, Uso } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Aislar } from '@/components/Aislar'
 import { Carga, EsqueletoDatos, EsqueletoLista } from '@/components/Cargas'
 import { Button } from '@/components/ui/button'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FormUsuario } from '@/features/usuarios/FormUsuario'
 import { fecha } from '@/lib/formato'
@@ -78,6 +78,7 @@ export function FichaEmpresa({ empresa, alEditar, alCerrar }: { empresa: Empresa
         <ItemGroup className="gap-2">
           {personas.map((u) => (
             <Item key={u.id} role="listitem" variant="outline" size="sm" className="flex-nowrap">
+              <ItemMedia><Iniciales nombre={`${u.nombre} ${u.apellido}`.trim() || u.email} /></ItemMedia>
               <ItemContent>
                 <ItemTitle>{u.nombre} {u.apellido}</ItemTitle>
                 <ItemDescription className="truncate">{u.email}</ItemDescription>
