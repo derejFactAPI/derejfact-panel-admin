@@ -1,59 +1,77 @@
 import { z } from 'zod'
 import { api } from '@/api/cliente'
-import { useCambio } from '@/api/consultas'
+import { tiposParaElegir } from '@/api/constantes'
+import { useCambio, useSecuenciales } from '@/api/consultas'
+import { Nota } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
-import { Formulario, Texto, useFormulario } from '@/components/Formulario'
-import { aFechaInput } from '@/lib/formato'
-import { dia, diaOpcional, enCampo } from '@/lib/validar'
-import { leerRango } from './rango'
+import { Formulario, Lista, Texto, useFormulario } from '@/components/Formulario'
+import { aFechaInput, numero } from '@/lib/formato'
+import { dia, diaOpcional, enCampo, entero, requerido } from '@/lib/validar'
+import { armarEncf } from './rango'
 
-interface Valores { desde: string; hasta: string; fecha_vencimiento_secuencia: string }
+interface Valores { tipo: string; desde: string; hasta: string; fecha_vencimiento_secuencia: string }
 
-const encf = z.string().regex(/^\s*[Ee]\d{12}\s*$/, 'Son una E y 12 números, como E310000000001.')
+/** El e-NCF tiene 10 dígitos para el número. */
+const MAYOR = 9_999_999_999
+const esNumero = (v: string) => /^\d{1,10}$/.test(v.trim()) && Number(v) >= 1
 
 const esquema = (v: Valores) => {
   const hoy = aFechaInput(new Date())
   return z
     .object({
-      desde: encf,
-      hasta: encf,
-      fecha_vencimiento_secuencia: leerRango(v.desde)?.tipo === 31 ? dia({ min: hoy }) : diaOpcional({ min: hoy }),
+      tipo: requerido('Elige el tipo.'),
+      desde: entero(1, MAYOR),
+      hasta: entero(1, MAYOR),
+      fecha_vencimiento_secuencia: v.tipo === '31' ? dia({ min: hoy }) : diaOpcional({ min: hoy }),
     })
-    .refine((x) => {
-      const [a, b] = [leerRango(x.desde), leerRango(x.hasta)]
-      return !a || !b || a.tipo === b.tipo
-    }, enCampo('hasta', 'Tiene que ser del mismo tipo que el primero.'))
-    .refine((x) => {
-      const [a, b] = [leerRango(x.desde), leerRango(x.hasta)]
-      return !a || !b || a.tipo !== b.tipo || b.numero >= a.numero
-    }, enCampo('hasta', 'Tiene que ser igual o mayor que el primero.'))
+    .refine((x) => !esNumero(x.desde) || !esNumero(x.hasta) || Number(x.hasta) >= Number(x.desde), enCampo('hasta', 'Tiene que ser igual o mayor que el primero.', { falta: true }))
 }
 
 /** Alta del rango autorizado por la DGII. La API valida además la suscripción y el límite del plan. */
 export function FormRango({ alCerrar }: { alCerrar: () => void }) {
-  const form = useFormulario<Valores>({ esquema, inicial: { desde: '', hasta: '', fecha_vencimiento_secuencia: '' } })
+  const secuenciales = useSecuenciales()
+  const form = useFormulario<Valores>({ esquema, inicial: { tipo: '', desde: '1', hasta: '', fecha_vencimiento_secuencia: '' } })
   const guardar = useCambio((d: object) => api.post('/secuencias/', d), {
     rutas: ['/secuenciales/'],
     exito: 'Secuencia registrada',
     alTerminar: alCerrar,
     silenciarError: true,
   })
-  const conFecha = leerRango(form.watch('desde'))?.tipo === 31
+  // La API solo admite un rango por tipo: los ya registrados no se ofrecen.
+  const libres = tiposParaElegir().filter((t) => !secuenciales.data?.some((s) => s.tipo_ecf === Number(t.valor)))
+  const [tipo, desde = '', hasta = ''] = form.watch(['tipo', 'desde', 'hasta'])
+  const completo = tipo && esNumero(desde) && esNumero(hasta) && Number(hasta) >= Number(desde)
+  const prefijo = `E${tipo || '··'}`
+  const numeros = { prefijo, inputMode: 'numeric', autoComplete: 'off', maxLength: 10 } as const
+
+  if (secuenciales.data && !libres.length) {
+    return (
+      <Dialogo titulo="Registrar secuencia" alCerrar={alCerrar}>
+        <Nota tono="aviso">Ya tienes un rango de cada tipo de comprobante. Si necesitas otro, pide ayuda al soporte de DerejFact.</Nota>
+      </Dialogo>
+    )
+  }
   return (
-    <Dialogo titulo="Registrar secuencia" texto="Copia los e-NCF de la autorización de la DGII. Después el rango no se puede cambiar." alCerrar={alCerrar}>
+    <Dialogo titulo="Registrar secuencia" texto="Copia los números de la autorización de la DGII. Después el rango no se puede cambiar." alCerrar={alCerrar}>
       <Formulario
         form={form}
         boton="Registrar"
         alCancelar={alCerrar}
         alEnviar={(v) =>
           guardar.mutateAsync({
-            secuencias: [{ desde: v.desde.trim().toUpperCase(), hasta: v.hasta.trim().toUpperCase(), fecha_vencimiento_secuencia: v.fecha_vencimiento_secuencia || null }],
+            secuencias: [{ desde: armarEncf(v.tipo, v.desde), hasta: armarEncf(v.tipo, v.hasta), fecha_vencimiento_secuencia: v.fecha_vencimiento_secuencia || null }],
           })
         }
       >
-        <Texto nombre="desde" etiqueta="Desde" placeholder="E310000000001" autoComplete="off" maxLength={13} />
-        <Texto nombre="hasta" etiqueta="Hasta" placeholder="E310000000500" autoComplete="off" maxLength={13} />
-        <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={!conFecha} ayuda="Obligatoria para facturas de crédito fiscal (E31)." />
+        <Lista nombre="tipo" etiqueta="Tipo de comprobante" consulta={secuenciales} ancho vacio="Elige el tipo" opciones={libres} />
+        <Texto nombre="desde" etiqueta="Desde" {...numeros} />
+        <Texto nombre="hasta" etiqueta="Hasta" placeholder="500" {...numeros} />
+        <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={tipo !== '31'} ayuda={tipo === '31' ? 'La que aparece en la autorización de la DGII.' : 'Las facturas de este tipo pueden no tener fecha.'} />
+        {completo && (
+          <p role="status" className="rounded-lg bg-suave px-4 py-3 sm:col-span-2">
+            Se registrará de <strong>{armarEncf(tipo, desde)}</strong> a <strong>{armarEncf(tipo, hasta)}</strong> ({numero(Number(hasta) - Number(desde) + 1)} comprobantes).
+          </p>
+        )}
       </Formulario>
     </Dialogo>
   )

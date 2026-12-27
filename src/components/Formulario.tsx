@@ -149,24 +149,25 @@ const useControl = (nombre: string) => {
   return { field, props: { ...atributos, ref: field.ref, onBlur: field.onBlur } }
 }
 
-type EntradaProps = CampoProps & { accion?: ReactNode } & Omit<ComponentProps<'input'>, 'ref'>
+type EntradaProps = CampoProps & { accion?: ReactNode; prefijo?: string } & Omit<ComponentProps<'input'>, 'ref'>
 /** Los que llevan números abren el teclado numérico en el móvil. */
 const TECLADO = { entero: 'numeric', importe: 'decimal', documento: 'numeric', telefono: 'tel' } as const
 
-/** `accion` es un botón dentro del campo, al final. */
+/** `accion` es un botón dentro del campo, al final; `prefijo`, un texto fijo al principio. */
 export function Texto({ formato, ...p }: EntradaProps & { formato?: keyof typeof TECLADO }) {
   if (p.type === 'date' || p.type === 'datetime-local') return <Fecha {...p} />
   return formato ? <ConFormato formato={formato} {...p} /> : <Entrada {...p} />
 }
 
-function Entrada({ nombre, etiqueta, ayuda, ancho, opcional, accion, ...entrada }: EntradaProps) {
+function Entrada({ nombre, etiqueta, ayuda, ancho, opcional, accion, prefijo, ...entrada }: EntradaProps) {
   const props = useCampo(nombre)
   return (
     <Marco {...{ id: props.id, nombre, etiqueta, ayuda, ancho, opcional }}>
-      {accion ? (
+      {accion || prefijo ? (
         <InputGroup>
+          {prefijo && <InputGroupAddon align="inline-start">{prefijo}</InputGroupAddon>}
           <InputGroupInput {...entrada} {...props} />
-          <InputGroupAddon align="inline-end">{accion}</InputGroupAddon>
+          {accion && <InputGroupAddon align="inline-end">{accion}</InputGroupAddon>}
         </InputGroup>
       ) : (
         <Input {...entrada} {...props} />
@@ -175,7 +176,7 @@ function Entrada({ nombre, etiqueta, ayuda, ancho, opcional, accion, ...entrada 
   )
 }
 
-function ConFormato({ nombre, etiqueta, ayuda, ancho, opcional, formato, accion: _, ...input }: EntradaProps & { formato: keyof typeof TECLADO }) {
+function ConFormato({ nombre, etiqueta, ayuda, ancho, opcional, formato, accion: _, prefijo: __, ...input }: EntradaProps & { formato: keyof typeof TECLADO }) {
   const { field, props } = useControl(nombre)
   const mascara = useMascara(formato, field.value as string, field.onChange, field.ref)
   return (
