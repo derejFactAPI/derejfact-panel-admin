@@ -162,8 +162,8 @@ function FormSecuencial({ secuencial: s, alCerrar }: { secuencial?: Secuencial; 
           <>
             <Lista nombre="empresa" consulta={empresas} etiqueta="Empresa" ancho vacio="Elige una empresa" opciones={(empresas.data ?? []).map((e) => ({ valor: e.id, texto: `${e.razon_social} · ${documento(e.rnc)}` }))} />
             <Lista nombre="tipo_ecf" etiqueta="Tipo de comprobante" ancho opciones={tiposParaElegir()} />
-            <Texto nombre="minimo_asignado" etiqueta="Desde el número" formato="entero" ayuda="Sin la letra ni el tipo: E310000000001 es 1." />
-            <Texto nombre="maximo_asignado" etiqueta="Hasta el número" formato="entero" />
+            <Texto nombre="minimo_asignado" etiqueta="Desde el número" formato="entero" maxLength={13} ayuda="Sin la letra ni el tipo: E310000000001 es 1." />
+            <Texto nombre="maximo_asignado" etiqueta="Hasta el número" formato="entero" maxLength={13} />
           </>
         )}
         <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={tipo !== '31'} ayuda={tipo === '31' ? 'La que aparece en la autorización de la DGII.' : 'Las facturas de este tipo pueden no tener fecha.'} />

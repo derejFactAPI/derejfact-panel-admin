@@ -51,8 +51,8 @@ export function FormRango({ alCerrar }: { alCerrar: () => void }) {
           })
         }
       >
-        <Texto nombre="desde" etiqueta="Desde" placeholder="E310000000001" autoComplete="off" />
-        <Texto nombre="hasta" etiqueta="Hasta" placeholder="E310000000500" autoComplete="off" />
+        <Texto nombre="desde" etiqueta="Desde" placeholder="E310000000001" autoComplete="off" maxLength={13} />
+        <Texto nombre="hasta" etiqueta="Hasta" placeholder="E310000000500" autoComplete="off" maxLength={13} />
         <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={!conFecha} ayuda="Obligatoria para facturas de crédito fiscal (E31)." />
       </Formulario>
     </Dialogo>
