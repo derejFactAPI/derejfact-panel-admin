@@ -63,7 +63,19 @@ const MENU_EMPRESA: typeof MENU = [
   },
   { titulo: 'Plan', enlaces: [['/paquetes', 'Paquetes', Package], ['/planes', 'Planes', Layers]] },
 ]
-const menuDe = (usuario: Usuario) => (usuario.rol === 'SUPERADMIN' ? MENU : MENU_EMPRESA)
+
+const MENU_USUARIO: typeof MENU = [
+  {
+    titulo: 'Facturación electrónica',
+    enlaces: [
+      ['/compradores', 'Compradores', Contact],
+      ['/logs-dgii', 'Logs DGII', ScrollText],
+      ['/catalogos', 'Catálogos DGII', BookOpen],
+    ],
+  },
+]
+const MENUS = { SUPERADMIN: MENU, ADMIN_EMPRESA: MENU_EMPRESA, USUARIO_EMPRESA: MENU_USUARIO }
+const menuDe = (usuario: Usuario) => MENUS[usuario.rol]
 const paginasDe = (usuario: Usuario) => [...menuDe(usuario).flatMap((g) => g.enlaces), ['/perfil', 'Mi perfil', CircleUser] as [string, string, LucideIcon]]
 const SOBRE_AZUL = 'text-white hover:bg-white/15 hover:text-white focus-visible:ring-white/70'
 

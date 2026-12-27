@@ -25,11 +25,12 @@ const Resultado = ({ log }: { log: LogDgii }) => {
 
 /** Cada comunicación con la DGII. Es el único sitio donde la API muestra el motivo de un rechazo. */
 export default function LogsDgii() {
-  const empresas = useEmpresas()
+  const usuario = useSesion().usuario
+  const superadmin = usuario?.rol === 'SUPERADMIN'
+  const empresas = useEmpresas(superadmin)
   const nombres = useNombres()
   const [q, setQ] = useSearchParams()
   const [ver, setVer] = useState<LogDgii | null>(null)
-  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
   const f = Object.fromEntries(FILTROS.map((k) => [k, q.get(k) ?? ''])) as Record<(typeof FILTROS)[number], string>
   const pagina = Math.max(0, Number(q.get('pagina') ?? 1) - 1 || 0)
   const cambiar = (valores: Record<string, string>) =>
@@ -90,7 +91,7 @@ export default function LogsDgii() {
         acciones={(l) => <BotonIcono etiqueta={`Ver el registro del ${fechaHora(l.creado_at)}`} icono={Eye} onClick={() => setVer(l)} />}
       />
       {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={(p) => filtrar('pagina', p ? String(p + 1) : '')} /></div>}
-      {ver && <Ficha log={ver} empresa={nombres.empresa(ver.empresa)} alCerrar={() => setVer(null)} />}
+      {ver && <Ficha log={ver} empresa={superadmin ? nombres.empresa(ver.empresa) : (usuario?.empresa_detalle?.razon_social ?? '')} alCerrar={() => setVer(null)} />}
     </>
   )
 }

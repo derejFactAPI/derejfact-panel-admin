@@ -23,7 +23,8 @@ const COLUMNAS: Columna<Comprador>[] = [
 export default function Compradores() {
   const compradores = useCompradores()
   const [editar, setEditar] = useState<Comprador | 'nuevo' | null>(null)
-  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
+  const rol = useSesion().usuario?.rol
+  const superadmin = rol === 'SUPERADMIN'
   const [borrar, setBorrar] = useState<Comprador | null>(null)
   const borrando = useCambio(() => api.borrar(`/clientes/${borrar!.rnc_cedula}/`), { rutas: ['/clientes/'], exito: 'Comprador eliminado', alTerminar: () => setBorrar(null) })
   return (
@@ -46,7 +47,7 @@ export default function Compradores() {
           acciones={(c) => (
             <>
               <BotonIcono etiqueta={`Editar ${c.razon_social}`} icono={Pencil} onClick={() => setEditar(c)} />
-              <BotonIcono etiqueta={`Eliminar ${c.razon_social}`} icono={Trash2} peligro onClick={() => setBorrar(c)} />
+              {rol !== 'USUARIO_EMPRESA' && <BotonIcono etiqueta={`Eliminar ${c.razon_social}`} icono={Trash2} peligro onClick={() => setBorrar(c)} />}
             </>
           )}
         />

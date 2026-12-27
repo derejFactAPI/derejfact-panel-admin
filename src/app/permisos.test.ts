@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { puedeVer, ROLES_ADMITIDOS } from './permisos'
 
 describe('permisos por rol', () => {
-  it('admite al superadministrador y al administrador de empresa', () => {
-    expect(ROLES_ADMITIDOS).toEqual(['SUPERADMIN', 'ADMIN_EMPRESA'])
+  it('admite los tres roles', () => {
+    expect(ROLES_ADMITIDOS).toEqual(['SUPERADMIN', 'ADMIN_EMPRESA', 'USUARIO_EMPRESA'])
   })
   it('el superadministrador ve todo', () => {
     expect(puedeVer('SUPERADMIN', '/api-keys')).toBe(true)
@@ -11,5 +11,9 @@ describe('permisos por rol', () => {
   it('el administrador de empresa ve solo sus pantallas', () => {
     for (const ruta of ['/', '/usuarios', '/usuarios/', '/compradores', '/perfil']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(true)
     for (const ruta of ['/empresas', '/empresas/nueva', '/api-keys', '/API-KEYS', '/pagos', '/suscripciones']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(false)
+  })
+  it('el usuario de empresa ve solo compradores, logs, catálogos y su perfil', () => {
+    for (const ruta of ['/', '/compradores', '/logs-dgii', '/catalogos', '/perfil']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(true)
+    for (const ruta of ['/usuarios', '/secuenciales', '/comprobantes', '/planes', '/paquetes', '/api-keys', '/empresas']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(false)
   })
 })
