@@ -10,7 +10,7 @@ export function Token({ apiKey, alCerrar }: { apiKey: ApiKey; alCerrar: () => vo
   const copiar = () => navigator.clipboard.writeText(apiKey.token ?? '').then(() => setCopiado(true), () => setCopiado(false))
   return (
     <Dialogo titulo="Guarda esta clave ahora" texto={`${apiKey.nombre} · ${apiKey.empresa_detalle?.razon_social ?? ''}`} alCerrar={alCerrar} fijo>
-      <p className="rounded-lg bg-campo-hondo p-4 font-mono text-[15px] break-all text-white select-all">{apiKey.token}</p>
+      <p className="rounded-lg border bg-muted p-4 font-mono text-sm break-all select-all">{apiKey.token}</p>
       <div className="my-4">
         <Nota tono="aviso">Es la única vez que se muestra. Si se pierde, habrá que rotar la clave.</Nota>
       </div>

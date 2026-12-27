@@ -3,7 +3,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { numero } from '@/lib/formato'
 import type { Barra } from './resumen'
 
-const SERIES = { valor: { label: 'Cantidad', color: 'var(--marca)' } }
+const SERIES = { valor: { label: 'Cantidad', color: 'var(--grafica)' } }
 
 /** Barras de un solo color: comparan cantidades y cada una lleva su nombre y su cifra. */
 export function Barras({ datos }: { datos: Barra[] }) {

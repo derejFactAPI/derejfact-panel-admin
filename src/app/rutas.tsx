@@ -35,7 +35,7 @@ function Inicio() {
 function NoExiste() {
   return (
     <Encabezado titulo="Esta página no existe" texto="Puede que la dirección haya cambiado con el panel nuevo.">
-      <Link to="/" className="font-bold text-marca underline">Ir al inicio</Link>
+      <Link to="/" className="font-semibold text-marca underline">Ir al inicio</Link>
     </Encabezado>
   )
 }
@@ -43,7 +43,7 @@ function NoExiste() {
 function Fallo() {
   return (
     <main className="mx-auto max-w-lg p-8">
-      <h1 className="text-2xl font-bold">Algo falló en esta pantalla</h1>
+      <h1 className="text-2xl font-semibold">Algo falló en esta pantalla</h1>
       <p className="my-3 text-tenue">Recarga la página. Si vuelve a pasar, avisa con el nombre de la pantalla en la que estabas.</p>
       <Button variant="outline" onClick={() => window.location.reload()}>Recargar</Button>
     </main>

@@ -1,10 +1,10 @@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import type { LogDgii } from '@/api/tipos'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { aFechaInput } from '@/lib/formato'
 
-const SERIES = { aceptados: { label: 'Aceptados', color: 'var(--marca)' }, rechazados: { label: 'Rechazados', color: 'var(--mal)' } }
+const SERIES = { aceptados: { label: 'Aceptados', color: 'var(--grafica)' }, rechazados: { label: 'Rechazados', color: 'var(--mal)' } }
 
 export function EnviosPorDia({ logs }: { logs: LogDgii[] }) {
   const dias = new Map<string, { dia: string; aceptados: number; rechazados: number }>()
@@ -22,9 +22,9 @@ export function EnviosPorDia({ logs }: { logs: LogDgii[] }) {
   if (!datos.length) return null
   const corta = (d: unknown) => new Date(`${String(d)}T00:00:00`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' })
   return (
-    <Card>
-      <CardHeader><CardTitle><h2 className="text-lg font-bold">Facturas por día según la DGII</h2></CardTitle></CardHeader>
-      <CardContent><ChartContainer config={SERIES} className="aspect-auto h-56 w-full">
+    <Card className="h-full gap-4">
+      <CardHeader><CardTitle><h2 className="text-base font-semibold">Facturas por día según la DGII</h2></CardTitle><CardDescription>Aceptadas y rechazadas en los últimos días con envíos.</CardDescription></CardHeader>
+      <CardContent><ChartContainer config={SERIES} className="aspect-auto h-64 w-full">
         <BarChart data={datos} accessibilityLayer>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="dia" tickLine={false} axisLine={false} tickMargin={8} tick={{ fill: 'var(--color-tenue)' }} tickFormatter={corta} />

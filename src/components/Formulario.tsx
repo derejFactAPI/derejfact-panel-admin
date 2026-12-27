@@ -254,7 +254,7 @@ export function Grupo({ nombre, titulo, extra, children }: { nombre: string; tit
   const aviso = useDatos().avisos[nombre]
   return (
     <FieldSet className="min-w-0 gap-2 sm:col-span-2">
-      <FieldLegend variant="label" className="mb-1.5 data-[variant=label]:text-[15px]">{titulo}</FieldLegend>
+      <FieldLegend variant="label" className="mb-1.5 data-[variant=label]:text-sm">{titulo}</FieldLegend>
       {extra}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{children}</div>
       <FieldError>{aviso?.texto}</FieldError>

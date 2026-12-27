@@ -57,8 +57,8 @@ export function Encabezado({ titulo, texto, children }: { titulo: string; texto:
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl leading-tight font-bold tracking-tight">{titulo}</h1>
-        <p className="mt-1 max-w-[80ch] text-tenue">{texto}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+        <p className="mt-1 max-w-[80ch] text-muted-foreground">{texto}</p>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
@@ -72,7 +72,7 @@ export function Seccion({ titulo, accion, nivel = 2, className, children }: { ti
     <section className="min-w-0">
       <Card className={cn('h-full gap-4', className)}>
         <CardHeader>
-          <CardTitle><Titulo className="text-lg leading-snug font-bold break-words">{titulo}</Titulo></CardTitle>
+          <CardTitle><Titulo className="text-base leading-snug font-semibold break-words">{titulo}</Titulo></CardTitle>
           {accion && <CardAction>{accion}</CardAction>}
         </CardHeader>
         <CardContent>{children}</CardContent>
@@ -86,7 +86,7 @@ export function Iniciales({ nombre, className }: { nombre: string; className?: s
   const [primera = '', segunda = ''] = nombre.trim().split(/\s+/)
   return (
     <Avatar size="lg" aria-hidden>
-      <AvatarFallback className={cn('bg-marca-suave font-bold text-marca-fuerte', className)}>{(primera.charAt(0) + segunda.charAt(0)).toUpperCase()}</AvatarFallback>
+      <AvatarFallback className={cn('bg-marca-suave font-semibold text-marca-fuerte', className)}>{(primera.charAt(0) + segunda.charAt(0)).toUpperCase()}</AvatarFallback>
     </Avatar>
   )
 }

@@ -143,7 +143,7 @@ function Interior<T>({ consulta, columnas, clave, buscar, pista = 'Buscar', filt
         <ErrorCarga error={consulta.error} reintentar={consulta.refetch} />
       ) : consulta.isPending || consulta.isPlaceholderData ? (
         <div className="md:overflow-hidden md:rounded-lg md:border">
-          <div aria-hidden className="flex h-11 items-center border-b bg-muted text-[14px] font-semibold max-md:hidden">
+          <div aria-hidden className="flex h-10 items-center border-b bg-muted font-medium max-md:hidden">
             {columnas.map((c) => <span key={c.titulo} className="flex-1 truncate px-3">{c.titulo}</span>)}
           </div>
           <EsqueletoFilas columnas={columnas.length} />
@@ -169,10 +169,10 @@ function Interior<T>({ consulta, columnas, clave, buscar, pista = 'Buscar', filt
                           key={h.id}
                           scope="col"
                           aria-sort={sentido ? (sentido === 'desc' ? 'descending' : 'ascending') : undefined}
-                          className={cn('h-11 px-3 text-[14px] font-semibold', columnas.find((c) => c.titulo === h.column.id)?.derecha && 'text-right')}
+                          className={cn('h-10 px-3 font-medium', columnas.find((c) => c.titulo === h.column.id)?.derecha && 'text-right')}
                         >
                           {h.column.getCanSort() ? (
-                            <Button type="button" variant="ghost" size="sm" onClick={h.column.getToggleSortingHandler()} className={cn('-mx-2 gap-1 px-2! text-[14px]', sentido && 'text-marca')}>
+                            <Button type="button" variant="ghost" size="sm" onClick={h.column.getToggleSortingHandler()} className={cn('-mx-2 gap-1 px-2!', sentido && 'text-marca')}>
                               {flexRender(h.column.columnDef.header, h.getContext())}
                               {!sentido ? <ChevronsUpDown className="size-3.5 opacity-40" aria-hidden /> : sentido === 'desc' ? <ArrowDown aria-hidden /> : <ArrowUp aria-hidden />}
                             </Button>
@@ -182,7 +182,7 @@ function Interior<T>({ consulta, columnas, clave, buscar, pista = 'Buscar', filt
                         </TableHead>
                       )
                     })}
-                    {acciones && <TableHead scope="col" className="h-11 px-3 text-right text-[14px] font-semibold">Acciones</TableHead>}
+                    {acciones && <TableHead scope="col" className="h-10 px-3 text-right font-medium">Acciones</TableHead>}
                   </TableRow>
                 ))}
               </TableHeader>
