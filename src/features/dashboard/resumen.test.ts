@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { LogDgii } from '@/api/tipos'
-import { contar, resumenDgii } from './resumen'
+import { acumulado, enPeriodo, porSemana, variacion, contar, resumenDgii } from './resumen'
 
 const log = (comprobante: string | null, estado_respuesta: string, duracion_ms: number | null = null) => ({ comprobante, estado_respuesta, duracion_ms }) as LogDgii
 
@@ -22,4 +22,22 @@ it('agrupa a partir del séptimo sin perder a nadie', () => {
   const r = contar([...'aabcdefghi'], (x) => x)
   expect(r).toHaveLength(7)
   expect(r.reduce((t, b) => t + b.valor, 0)).toBe(10)
+})
+
+describe('tendencias', () => {
+  const ahora = Date.parse('2026-03-31T12:00:00Z')
+  const fechas = ['2026-01-01', '2026-03-11', '2026-03-30']
+
+  it('cuenta por periodo, por semana y acumulado', () => {
+    expect(enPeriodo(fechas, ahora, 30)).toBe(2)
+    expect(enPeriodo(fechas, ahora, 30, 30)).toBe(0)
+    expect(acumulado(fechas, ahora, 4)).toEqual([1, 2, 2, 3])
+    expect(porSemana(fechas, ahora, 4)).toEqual([0, 1, 0, 1])
+  })
+
+  it('no inventa un porcentaje sin un valor anterior', () => {
+    expect(variacion(3, 0)).toBeNull()
+    expect(variacion(3, 2)).toBe(50)
+    expect(variacion(1, 2)).toBe(-50)
+  })
 })
