@@ -9,11 +9,11 @@ describe('permisos por rol', () => {
     expect(puedeVer('SUPERADMIN', '/api-keys')).toBe(true)
   })
   it('el administrador de empresa ve solo sus pantallas', () => {
-    for (const ruta of ['/', '/compradores', '/compradores/', '/perfil']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(true)
-    for (const ruta of ['/empresas', '/empresas/nueva', '/api-keys', '/API-KEYS', '/pagos', '/suscripciones', '/planes', '/usuarios', '/usuarios/']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(false)
+    for (const ruta of ['/', '/paquetes', '/paquetes/', '/perfil']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(true)
+    for (const ruta of ['/empresas', '/empresas/nueva', '/api-keys', '/API-KEYS', '/pagos', '/suscripciones', '/planes', '/usuarios', '/usuarios/', '/compradores']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(false)
   })
   it('el usuario de empresa ve solo compradores, logs, catálogos y su perfil', () => {
-    for (const ruta of ['/', '/compradores', '/logs-dgii', '/catalogos', '/perfil']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(true)
-    for (const ruta of ['/usuarios', '/secuenciales', '/comprobantes', '/planes', '/paquetes', '/api-keys', '/empresas']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(false)
+    for (const ruta of ['/', '/logs-dgii', '/catalogos', '/perfil']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(true)
+    for (const ruta of ['/compradores', '/usuarios', '/secuenciales', '/comprobantes', '/planes', '/paquetes', '/api-keys', '/empresas']) expect(puedeVer('USUARIO_EMPRESA', ruta)).toBe(false)
   })
 })

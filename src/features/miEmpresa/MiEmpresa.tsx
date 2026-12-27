@@ -4,16 +4,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/api/cliente'
 import { CICLOS, ESTADOS_EMPRESA, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
-import { useCompradores, useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones } from '@/api/consultas'
+import { useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones } from '@/api/consultas'
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
 import { Boton, Dato, Encabezado, Estado, Nota, Seccion, Uso } from '@/components/basicos'
-import { Carga, EsqueletoDatos, EsqueletoLista } from '@/components/Cargas'
-import { Button } from '@/components/ui/button'
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
+import { Carga, EsqueletoDatos } from '@/components/Cargas'
 import { Comprobantes, Envios, Indicador, useLogs } from '@/features/dashboard/piezas'
-import { acumulado, aceptacionPorDia, enPeriodo, resumenDgii, variacion } from '@/features/dashboard/resumen'
+import { aceptacionPorDia, resumenDgii } from '@/features/dashboard/resumen'
 import { sirve } from '@/features/paquetes/vigentes'
 import { fecha, numero } from '@/lib/formato'
 import { documento } from '@/lib/mascaras'
@@ -35,31 +33,18 @@ export default function MiEmpresa() {
         <Aislar que="el conteo de comprobantes"><Comprobantes /></Aislar>
         <div className="empty:hidden"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
         {admin && <Aislar que="los datos de tu empresa"><Datos /></Aislar>}
-        <Aislar que="tus compradores"><Recientes /></Aislar>
       </div>
     </>
   )
 }
 
 function Cifras({ admin }: { admin: boolean }) {
-  const compradores = useCompradores()
   const logs = useLogs()
-  const [ahora] = useState(() => Date.now())
-  const altas = compradores.data?.map((c) => c.creado_at)
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
   const dias = logs.data ? aceptacionPorDia(logs.data.results) : []
   return (
-    <section aria-label="Tus cifras" className={admin ? 'grid gap-4 md:grid-cols-3' : 'grid gap-4 sm:grid-cols-2'}>
+    <section aria-label="Tus cifras" className={'grid gap-4 sm:grid-cols-2'}>
       {admin && <Disponibles />}
-      <Indicador
-        titulo="Compradores"
-        ruta="/compradores"
-        consulta={compradores}
-        valor={altas && numero(altas.length)}
-        serie={altas && acumulado(altas, ahora)}
-        cambio={altas && variacion(altas.length, altas.length - enPeriodo(altas, ahora, 30))}
-        contra="registrados, vs. hace un mes"
-      />
       <Indicador
         titulo="Aceptación de la DGII"
         ruta="/logs-dgii"
@@ -97,31 +82,6 @@ function Datos() {
         )
       }}
     </Carga>
-  )
-}
-
-function Recientes() {
-  const compradores = useCompradores()
-  return (
-    <Seccion titulo="Compradores recientes" accion={<Button asChild variant="link" className="h-auto p-0"><Link to="/compradores">Ver todos</Link></Button>}>
-      <Carga de={compradores} esqueleto={<EsqueletoLista filas={3} />}>
-        {() => {
-          const lista = [...compradores.data!].sort((a, b) => b.creado_at.localeCompare(a.creado_at)).slice(0, 5)
-          return lista.length ? (
-            <ItemGroup className="gap-2">
-              {lista.map((c) => (
-                <Item key={c.id} variant="outline" size="sm">
-                  <ItemContent>
-                    <ItemTitle>{c.razon_social}</ItemTitle>
-                    <ItemDescription>{documento(c.rnc_cedula)} · desde el {fecha(c.creado_at)}</ItemDescription>
-                  </ItemContent>
-                </Item>
-              ))}
-            </ItemGroup>
-          ) : <p className="text-tenue">Todavía no hay compradores.</p>
-        }}
-      </Carga>
-    </Seccion>
   )
 }
 
