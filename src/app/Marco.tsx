@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users,
+  BadgeDollarSign, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
@@ -207,12 +207,28 @@ function Menu({ usuario, pathname, alBuscar }: { usuario: Usuario; pathname: str
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          <Contraer />
           <EstadoApi />
           <Cuenta usuario={usuario} alElegir={cerrar} />
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+  )
+}
+
+/** En el móvil el menú ya se cierra solo: el botón es para pantallas anchas. */
+function Contraer() {
+  const { state, toggleSidebar } = useSidebar()
+  const abierto = state === 'expanded'
+  const texto = abierto ? 'Contraer menú' : 'Abrir menú'
+  return (
+    <SidebarMenuItem className="max-md:hidden">
+      <SidebarMenuButton onClick={toggleSidebar} tooltip={texto} aria-expanded={abierto}>
+        {abierto ? <PanelLeftClose aria-hidden /> : <PanelLeftOpen aria-hidden />}
+        <span>{texto}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   )
 }
 
