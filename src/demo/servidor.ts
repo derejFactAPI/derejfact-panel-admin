@@ -37,6 +37,14 @@ export function activarDemo() {
     if (ruta === 'health') return responder({ status: 'healthy' })
     if (ruta === 'usuarios/me') return responder(metodo === 'PATCH' ? Object.assign(yo(), cuerpo) : yo())
     if (ruta === 'usuarios/me/change-password') return responder({ status: 'Contraseña actualizada exitosamente' })
+    if (ruta === 'secuencias') {
+      const s = (cuerpo.secuencias as Fila[])[0]!
+      const [tipo, desde, hasta] = [Number(String(s.desde).slice(1, 3)), Number(String(s.desde).slice(3)), Number(String(s.hasta).slice(3))]
+      const empresa = yo().empresa
+      if (datos.secuenciales!.some((x) => x.empresa === empresa && x.tipo_ecf === tipo)) return responder({ detail: 'Conflicto: ya existe una secuencia para este tipo e-CF con un rango distinto.' }, 409)
+      datos.secuenciales!.unshift({ id: uuid(), empresa, tipo_ecf: tipo, minimo_asignado: desde, maximo_asignado: hasta, ultimo_numero: desde - 1, fecha_vencimiento_secuencia: s.fecha_vencimiento_secuencia, bloqueado: false, casi_agotado: false, proximo_encf: s.desde })
+      return responder({ secuencias: [s] }, 201)
+    }
     if (datos[ruta]) return metodo === 'GET' ? listar(ruta, q) : crear(ruta, cuerpo)
 
     const [lista = '', id = '', accion, formato = ''] = ruta.split('/')

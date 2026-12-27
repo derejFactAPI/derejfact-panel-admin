@@ -61,6 +61,7 @@ const MENU_EMPRESA: typeof MENU = [
       ['/catalogos', 'Catálogos DGII', BookOpen],
     ],
   },
+  { titulo: 'Plan', enlaces: [['/paquetes', 'Paquetes', Package], ['/planes', 'Planes', Layers]] },
 ]
 const menuDe = (usuario: Usuario) => (usuario.rol === 'SUPERADMIN' ? MENU : MENU_EMPRESA)
 const paginasDe = (usuario: Usuario) => [...menuDe(usuario).flatMap((g) => g.enlaces), ['/perfil', 'Mi perfil', CircleUser] as [string, string, LucideIcon]]
