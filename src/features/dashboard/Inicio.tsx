@@ -19,6 +19,7 @@ import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
 import { contar, resumenDgii, type Barra } from './resumen'
 
 // La librería de gráficos pesa: se carga después de lo demás.
+const Barras = lazy(() => import('./Barras').then((m) => ({ default: m.Barras })))
 const EnviosPorDia = lazy(() => import('./EnviosPorDia').then((m) => ({ default: m.EnviosPorDia })))
 
 const useLogs = () => useQuery({ queryKey: ['/dgii/logs/', 'resumen'], queryFn: () => api.get<Pagina<LogDgii>>('/dgii/logs/', { page_size: 200 }) })
@@ -181,7 +182,7 @@ function PorPlan() {
     <Carga de={[suscripciones, planes]} esqueleto={<EsqueletoBarras />}>
       {() => {
         const nombre = new Map(planes.data!.map((p) => [p.id, p.nombre]))
-        return <Barras datos={contar(suscripciones.data!.filter((s) => s.esta_activa), (s) => nombre.get(s.plan) ?? '—')} />
+        return <Grafica datos={contar(suscripciones.data!.filter((s) => s.esta_activa), (s) => nombre.get(s.plan) ?? '—')} />
       }}
     </Carga>
   )
@@ -189,17 +190,17 @@ function PorPlan() {
 
 function PorEstado() {
   const empresas = useEmpresas()
-  return <Carga de={empresas} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(empresas.data!, (e) => textoDe(ESTADOS_EMPRESA, e.estado))} />}</Carga>
+  return <Carga de={empresas} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(empresas.data!, (e) => textoDe(ESTADOS_EMPRESA, e.estado))} />}</Carga>
 }
 
 function PorMetodo() {
   const pagos = usePagos('CONFIRMADO')
-  return <Carga de={pagos} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(pagos.data!.filter((p) => p.metodo_pago), (p) => textoDe(METODOS_PAGO, p.metodo_pago))} />}</Carga>
+  return <Carga de={pagos} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(pagos.data!.filter((p) => p.metodo_pago), (p) => textoDe(METODOS_PAGO, p.metodo_pago))} />}</Carga>
 }
 
 function PorKey() {
   const keys = useApiKeys()
-  return <Carga de={keys} esqueleto={<EsqueletoBarras />}>{() => <Barras datos={contar(keys.data!, (k) => (k.revocado_at ? 'Revocada' : !k.activa ? 'Inactiva' : caducada(k) ? 'Expirada' : 'Activa'))} />}</Carga>
+  return <Carga de={keys} esqueleto={<EsqueletoBarras />}>{() => <Grafica datos={contar(keys.data!, (k) => (k.revocado_at ? 'Revocada' : !k.activa ? 'Inactiva' : caducada(k) ? 'Expirada' : 'Activa'))} />}</Carga>
 }
 
 const NADA = <p className="py-3 text-tenue">Todavía no hay nada.</p>
@@ -255,27 +256,9 @@ function Aviso({ ruta, titulo, quienes }: { ruta: string; titulo: string; quiene
   )
 }
 
-/** Barras de un solo color: comparan cantidades y cada una lleva su nombre y su cifra. */
-function Barras({ datos }: { datos: Barra[] }) {
-  const mayor = Math.max(1, ...datos.map((d) => d.valor))
-  const total = datos.reduce((t, d) => t + d.valor, 0)
+function Grafica({ datos }: { datos: Barra[] }) {
   if (!datos.length) return <p className="text-tenue">Todavía no hay datos.</p>
-  return (
-    <dl className="grid grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-x-4 gap-y-2.5">
-        {datos.map((d) => (
-          <div key={d.texto} className="contents" title={`${d.texto}: ${numero(d.valor)} (${Math.round((d.valor / total) * 100)}%)`}>
-            <dt className="max-w-44 truncate">{d.texto}</dt>
-            <dd className="contents">
-              <span aria-hidden className="block h-3.5 rounded-r bg-marca" style={{ width: `${(d.valor / mayor) * 100}%` }} />
-              <span className="text-right">
-                <strong>{numero(d.valor)}</strong>
-                <span className="ml-2 inline-block w-9 text-[14px] text-tenue">{Math.round((d.valor / total) * 100)}%</span>
-              </span>
-            </dd>
-          </div>
-        ))}
-    </dl>
-  )
+  return <Suspense fallback={<EsqueletoBarras />}><Barras datos={datos} /></Suspense>
 }
 
 function Bloque({ titulo, ruta, children }: { titulo: string; ruta?: string; children: ReactNode }) {
