@@ -33,6 +33,8 @@ describe('tendencias', () => {
     expect(enPeriodo(fechas, ahora, 30, 30)).toBe(0)
     expect(acumulado(fechas, ahora, 4)).toEqual([1, 2, 2, 3])
     expect(porSemana(fechas, ahora, 4)).toEqual([0, 1, 0, 1])
+    expect(enPeriodo(fechas, ahora, 30, 0, [100, 500, 250])).toBe(750)
+    expect(porSemana(fechas, ahora, 4, [100, 500, 250])).toEqual([0, 500, 0, 250])
   })
 
   it('no inventa un porcentaje sin un valor anterior', () => {
