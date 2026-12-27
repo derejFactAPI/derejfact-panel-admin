@@ -58,7 +58,6 @@ const MENU_EMPRESA: typeof MENU = [
     titulo: 'Facturación electrónica',
     enlaces: [
       ['/comprobantes', 'Comprobantes', FileText],
-      ['/compradores', 'Compradores', Contact],
       ['/secuenciales', 'Secuenciales', Hash],
       ['/logs-dgii', 'Logs DGII', ScrollText],
       ['/catalogos', 'Catálogos DGII', BookOpen],
@@ -72,7 +71,6 @@ const MENU_USUARIO: typeof MENU = [
   {
     titulo: 'Facturación electrónica',
     enlaces: [
-      ['/compradores', 'Compradores', Contact],
       ['/logs-dgii', 'Logs DGII', ScrollText],
       ['/catalogos', 'Catálogos DGII', BookOpen],
     ],
