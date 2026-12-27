@@ -27,7 +27,7 @@ async function cargarUsuario(): Promise<Usuario> {
   const usuario = await api.get<Usuario>('/usuarios/me/')
   if (!ROLES_ADMITIDOS.includes(usuario.rol)) {
     tokens.borrar()
-    throw new ApiError(403, 'Este panel es solo para administradores. Pide acceso al administrador de tu empresa.')
+    throw new ApiError(403, 'Tu usuario no tiene acceso a este panel. Pide acceso al administrador de tu empresa.')
   }
   return usuario
 }

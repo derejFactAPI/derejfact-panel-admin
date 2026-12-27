@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useSesion } from '@/app/sesion'
 import { avisar } from '@/components/Avisos'
 import { api, type Filtros } from './cliente'
 import type { ApiKey, Comprador, Empresa, HistorialPago, Pago, Paquete, Plan, Secuencial, Suscripcion, Usuario } from './tipos'
@@ -12,14 +13,14 @@ export function useLista<T>(ruta: string, filtros: Filtros = {}, activa = true) 
   })
 }
 
-export const useEmpresas = () => useLista<Empresa>('/empresas/')
+export const useEmpresas = (activa = true) => useLista<Empresa>('/empresas/', {}, activa)
 export const useUsuarios = () => useLista<Usuario>('/usuarios/')
 /** Nombre de quien ya usa un correo, sin distinguir mayúsculas. */
 export const duenoDelCorreo = (usuarios: Usuario[] | undefined, correo: string, menos?: string) => {
   const u = usuarios?.find((x) => x.email.toLowerCase() === correo.toLowerCase() && x.id !== menos)
   return u && `${u.nombre} ${u.apellido}`
 }
-export const usePlanes = () => useLista<Plan>('/planes/')
+export const usePlanes = (activa = true) => useLista<Plan>('/planes/', {}, activa)
 export const useSuscripciones = () => useLista<Suscripcion>('/suscripciones/')
 export const usePaquetes = () => useLista<Paquete>('/paquetes/')
 export const useApiKeys = () => useLista<ApiKey>('/api-keys/')
@@ -33,9 +34,11 @@ export const usePagos = (estado: string) => useLista<Pago>('/pagos/', { estado }
 export const useSalud = () => useQuery({ queryKey: ['salud'], queryFn: api.salud, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true, staleTime: 60_000, retry: false })
 
 export function useNombres() {
-  const empresas = useEmpresas()
-  const planes = usePlanes()
-  const cargando = empresas.isPending || planes.isPending
+  // Al usuario común la API no le entrega empresas ni planes: ni se piden ni se esperan.
+  const puede = useSesion().usuario?.rol !== 'USUARIO_EMPRESA'
+  const empresas = useEmpresas(puede)
+  const planes = usePlanes(puede)
+  const cargando = empresas.isLoading || planes.isLoading
   return useMemo(() => {
     const e = new Map(empresas.data?.map((x) => [x.id, x]))
     const p = new Map(planes.data?.map((x) => [x.id, x]))

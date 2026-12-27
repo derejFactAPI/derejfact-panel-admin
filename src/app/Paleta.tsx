@@ -16,7 +16,7 @@ interface Props {
 /** Buscador general. Ctrl+K lo abre desde cualquier pantalla. */
 export function Paleta({ paginas, abierta, alCambiar, conEmpresas }: Props) {
   const ir = useNavigate()
-  const empresas = useEmpresas()
+  const empresas = useEmpresas(conEmpresas)
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey)) return
