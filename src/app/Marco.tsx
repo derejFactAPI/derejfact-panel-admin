@@ -53,7 +53,7 @@ const MENU: { titulo?: string; enlaces: [string, string, LucideIcon][] }[] = [
 ]
 
 const MENU_EMPRESA: typeof MENU = [
-  { enlaces: [['/', 'Mi empresa', Building2], ['/usuarios', 'Usuarios', Users]] },
+  { enlaces: [['/', 'Panel', LayoutDashboard], ['/usuarios', 'Usuarios', Users]] },
   {
     titulo: 'Facturación electrónica',
     enlaces: [
@@ -64,10 +64,11 @@ const MENU_EMPRESA: typeof MENU = [
       ['/catalogos', 'Catálogos DGII', BookOpen],
     ],
   },
-  { titulo: 'Plan', enlaces: [['/paquetes', 'Paquetes', Package], ['/planes', 'Planes', Layers]] },
+  { titulo: 'Consumo', enlaces: [['/paquetes', 'Paquetes', Package]] },
 ]
 
 const MENU_USUARIO: typeof MENU = [
+  { enlaces: [['/', 'Panel', LayoutDashboard]] },
   {
     titulo: 'Facturación electrónica',
     enlaces: [

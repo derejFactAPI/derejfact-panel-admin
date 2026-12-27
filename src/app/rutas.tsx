@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { createBrowserRouter, createHashRouter, Link, Navigate, type RouteObject } from 'react-router'
+import { createBrowserRouter, createHashRouter, Link, type RouteObject } from 'react-router'
 import { Encabezado } from '@/components/basicos'
 import { Button } from '@/components/ui/button'
 import { Entrar } from '@/features/sesion/Entrar'
@@ -25,10 +25,9 @@ const Suscripciones = lazy(() => import('@/features/suscripciones/Suscripciones'
 const Paquetes = lazy(() => import('@/features/paquetes/Paquetes'))
 const Planes = lazy(() => import('@/features/planes/Planes'))
 
-/** La portada depende del rol: el panel general, la empresa propia o, para el usuario común, sus compradores. */
+/** La portada depende del rol: el panel general o el de la empresa propia. */
 function Inicio() {
   const rol = useSesion().usuario?.rol
-  if (rol === 'USUARIO_EMPRESA') return <Navigate to="/compradores" replace />
   return rol === 'SUPERADMIN' ? <Panel /> : <MiEmpresa />
 }
 
