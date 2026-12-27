@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest'
+import type { LogDgii } from '@/api/tipos'
+import { contar, resumenDgii } from './resumen'
+
+const log = (comprobante: string | null, estado_respuesta: string, duracion_ms: number | null = null) => ({ comprobante, estado_respuesta, duracion_ms }) as LogDgii
+
+it('cuenta solo el último resultado de cada comprobante', () => {
+  const r = resumenDgii([log('a', 'ACEPTADO', 300), log('a', 'TIMEOUT', 900), log('b', 'RECHAZADO', 500), log('c', 'PENDIENTE'), log(null, 'ERROR_RED')])
+  expect(r).toEqual({ aceptados: 1, errores: 1, aceptacion: 50, latencia: 500 })
+})
+it('un envío sin veredicto no es un error y el aceptado condicional cuenta', () => {
+  const r = resumenDgii([log('a', 'ACEPTADO_CONDICIONAL'), log('b', 'EN_PROCESO'), log('c', 'ENVIADO')])
+  expect([r.aceptados, r.errores]).toEqual([1, 0])
+})
+it('un envío recibido por la DGII y sin consultar no es un error', () => {
+  const envio = (comprobante: string, codigo_dgii: string) => ({ ...log(comprobante, ''), tipo_operacion: 'ENVIO_ECF', codigo_dgii, exitoso: false }) as LogDgii
+  const r = resumenDgii([envio('a', 'track-1'), envio('b', ''), log('c', 'ACEPTADO')])
+  expect([r.aceptados, r.errores]).toEqual([1, 1])
+})
+it('sin registros no inventa cifras', () => expect(resumenDgii([])).toEqual({ aceptados: 0, errores: 0, aceptacion: null, latencia: null }))
+it('agrupa a partir del séptimo sin perder a nadie', () => {
+  const r = contar([...'aabcdefghi'], (x) => x)
+  expect(r).toHaveLength(7)
+  expect(r.reduce((t, b) => t + b.valor, 0)).toBe(10)
+})

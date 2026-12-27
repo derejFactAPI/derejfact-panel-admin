@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/instrument-sans';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'] *)));
+
+/* Todos los colores del panel salen de aquí. */
+/* «light» también se puede fijar en una parte de la página: el acceso siempre es blanco. */
+:root,
+[data-theme='light'] {
+  --fondo: #ffffff;
+  --panel: #ffffff;
+  --suave: #f2f6ff;
+  --linea: #dbe4f5;
+  --campo-borde: #b7c5e2;
+  --tinta: #0b1b3a;
+  --tenue: #52617f;
+  --marca: #0a5cf0;
+  --marca-fuerte: #0847bd;
+  --marca-suave: #e3edff;
+  --campo: #0a3da8;
+  --campo-hondo: #072c7d;
+  --ok: #0b7a45;
+  --ok-suave: #dff5e8;
+  --aviso: #8a5200;
+  --aviso-suave: #fff0d1;
+  --mal: #c01f33;
+  --mal-suave: #ffe5e8;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --fondo: #071127;
+  --panel: #0c1936;
+  --suave: #11224a;
+  --linea: #213765;
+  --campo-borde: #3a5594;
+  --tinta: #eef3ff;
+  --tenue: #a5b5d6;
+  --marca: #6ba3ff;
+  --marca-fuerte: #8fbaff;
+  --marca-suave: #17336b;
+  --campo: #0b358f;
+  --campo-hondo: #0a1f52;
+  --ok: #63d79a;
+  --ok-suave: #0f3a29;
+  --aviso: #f6c368;
+  --aviso-suave: #41300f;
+  --mal: #ff8d9b;
+  --mal-suave: #4a1722;
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* Nombres que esperan los componentes de shadcn/ui, unidos a los colores del panel. */
+  --color-background: var(--panel);
+  --color-foreground: var(--tinta);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--tinta);
+  --color-primary: #0a5cf0;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--suave);
+  --color-secondary-foreground: var(--tinta);
+  --color-muted: var(--suave);
+  --color-muted-foreground: var(--tenue);
+  --color-accent: var(--marca-suave);
+  --color-accent-foreground: var(--marca-fuerte);
+  --color-destructive: var(--mal);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--tinta);
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --color-border: var(--linea);
+  --color-input: var(--campo-borde);
+  --color-ring: var(--marca);
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --color-fondo: var(--fondo);
+  --color-panel: var(--panel);
+  --color-suave: var(--suave);
+  --color-linea: var(--linea);
+  --color-tinta: var(--tinta);
+  --color-tenue: var(--tenue);
+  --color-marca: var(--marca);
+  --color-marca-fuerte: var(--marca-fuerte);
+  --color-marca-suave: var(--marca-suave);
+  --color-campo: var(--campo);
+  --color-campo-hondo: var(--campo-hondo);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-mal: var(--mal);
+  --color-mal-suave: var(--mal-suave);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--linea);
+  }
+  body {
+    @apply bg-fondo text-tinta font-sans text-[15px] leading-normal antialiased;
+  }
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--marca);
+    outline-offset: 2px;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

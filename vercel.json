@@ -1,0 +1,14 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/pages/dashboard(.html)?", "destination": "/", "permanent": false },
+    { "source": "/pages/onboarding(.html)?", "destination": "/empresas/nueva", "permanent": false },
+    { "source": "/pages/recover(.html)?", "destination": "/recuperar", "permanent": false },
+    { "source": "/pages/clientes(.html)?", "destination": "/compradores", "permanent": false },
+    { "source": "/pages/catalogos-dgii(.html)?", "destination": "/catalogos", "permanent": false },
+    { "source": "/pages/:pagina(empresas|usuarios|planes|suscripciones|paquetes|api-keys|secuenciales|pagos){.html}?", "destination": "/:pagina", "permanent": false }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
