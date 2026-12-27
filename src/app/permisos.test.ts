@@ -10,6 +10,6 @@ describe('permisos por rol', () => {
   })
   it('el administrador de empresa ve solo sus pantallas', () => {
     for (const ruta of ['/', '/usuarios', '/usuarios/', '/compradores', '/perfil']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(true)
-    for (const ruta of ['/empresas', '/empresas/nueva', '/api-keys', '/API-KEYS', '/pagos', '/planes', '/paquetes', '/suscripciones']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(false)
+    for (const ruta of ['/empresas', '/empresas/nueva', '/api-keys', '/API-KEYS', '/pagos', '/suscripciones']) expect(puedeVer('ADMIN_EMPRESA', ruta)).toBe(false)
   })
 })

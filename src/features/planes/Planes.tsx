@@ -5,6 +5,7 @@ import { api } from '@/api/cliente'
 import { CICLOS_PLAN, tiposParaElegir } from '@/api/constantes'
 import { useCambio, usePlanes } from '@/api/consultas'
 import type { Plan } from '@/api/tipos'
+import { useSesion } from '@/app/sesion'
 import { Boton, BotonIcono, Encabezado, SiNo } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Casilla, Formulario, Grupo, Lista, Texto, useFormulario } from '@/components/Formulario'
@@ -24,19 +25,20 @@ const COLUMNAS: Columna<Plan>[] = [
 export default function Planes() {
   const planes = usePlanes()
   const [editar, setEditar] = useState<Plan | 'nuevo' | null>(null)
+  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
   return (
     <>
-      <Encabezado titulo="Planes" texto="Precio y cantidad de comprobantes que se ofrecen a las empresas.">
-        <Boton icono={Plus} onClick={() => setEditar('nuevo')}>Nuevo plan</Boton>
+      <Encabezado titulo="Planes" texto={superadmin ? 'Precio y cantidad de comprobantes que se ofrecen a las empresas.' : 'Planes disponibles. Para cambiar el tuyo, pídelo al soporte de DerejFact.'}>
+        {superadmin && <Boton icono={Plus} onClick={() => setEditar('nuevo')}>Nuevo plan</Boton>}
       </Encabezado>
       <Tabla
         consulta={planes}
-        columnas={COLUMNAS}
+        columnas={superadmin ? COLUMNAS : COLUMNAS.filter((c) => c.titulo !== 'Estado')}
         clave={(p) => p.id}
         buscar={(p) => p.nombre}
         pista="Buscar plan"
-        vacio="Crea el primer plan para poder suscribir empresas."
-        acciones={(p) => <BotonIcono etiqueta={`Editar ${p.nombre}`} icono={Pencil} onClick={() => setEditar(p)} />}
+        vacio={superadmin ? 'Crea el primer plan para poder suscribir empresas.' : 'No hay planes a la venta.'}
+        acciones={superadmin ? (p) => <BotonIcono etiqueta={`Editar ${p.nombre}`} icono={Pencil} onClick={() => setEditar(p)} /> : undefined}
       />
       {editar && <FormPlan plan={editar === 'nuevo' ? undefined : editar} orden={planes.data?.length ?? 0} alCerrar={() => setEditar(null)} />}
     </>
