@@ -8,11 +8,12 @@ import { useApiKeys, useEmpresas, useNombres, usePagos, usePaquetes, usePlanes, 
 import type { ApiKey, LogDgii, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
-import { Boton, Encabezado, Estado } from '@/components/basicos'
+import { Boton, Encabezado, Estado, Seccion } from '@/components/basicos'
 import { Carga, EsqueletoBarras, EsqueletoLista, type Consulta } from '@/components/Cargas'
 import { useTodosLosPagos } from '@/features/pagos/todos'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
 import { contar, resumenDgii, type Barra } from './resumen'
@@ -208,11 +209,11 @@ function UltimasEmpresas() {
   return (
     <Carga de={empresas} esqueleto={<EsqueletoLista filas={5} />}>
       {() => !empresas.data!.length ? NADA : (
-        <ul>
+        <ItemGroup>
           {[...empresas.data!].sort((a, b) => b.creado_at.localeCompare(a.creado_at)).slice(0, 5).map((e) => (
             <Linea key={e.id} ruta={`/empresas?ver=${e.id}`} titulo={e.razon_social} texto={fecha(e.creado_at)}><Estado de={ESTADOS_EMPRESA} valor={e.estado} /></Linea>
           ))}
-        </ul>
+        </ItemGroup>
       )}
     </Carga>
   )
@@ -223,11 +224,11 @@ function PagosRecientes() {
   return (
     <Carga de={pagos} esqueleto={<EsqueletoLista filas={5} />}>
       {() => !pagos.data!.length ? NADA : (
-        <ul>
+        <ItemGroup>
           {pagos.data!.slice(0, 5).map((p) => (
             <Linea key={p.id} ruta={`/pagos?ver=${p.estado}`} titulo={p.empresa_nombre} texto={`${dinero(p.monto, p.moneda)}, ${fechaHora(p.creado_at)}`}><Estado de={ESTADOS_PAGO} valor={p.estado} /></Linea>
           ))}
-        </ul>
+        </ItemGroup>
       )}
     </Carga>
   )
@@ -279,34 +280,24 @@ function Barras({ datos }: { datos: Barra[] }) {
 
 function Bloque({ titulo, ruta, children }: { titulo: string; ruta?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0">
-      <Card className="h-full gap-4">
-        <CardHeader>
-          <CardTitle><h2 className="text-lg font-bold">{titulo}</h2></CardTitle>
-          {ruta && (
-            <CardAction>
-              <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver todo</Link></Button>
-            </CardAction>
-          )}
-        </CardHeader>
-        <CardContent>
-          <Aislar que="este bloque">{children}</Aislar>
-        </CardContent>
-      </Card>
-    </section>
+    <Seccion titulo={titulo} accion={ruta && <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver todo</Link></Button>}>
+      <Aislar que="este bloque">{children}</Aislar>
+    </Seccion>
   )
 }
 
 function Linea({ ruta, titulo, texto, children }: { ruta: string; titulo: string; texto: string; children: ReactNode }) {
   return (
-    <li className="border-b border-linea last:border-0">
-      <Link to={ruta} className="flex items-center justify-between gap-4 py-2.5 hover:text-marca">
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{titulo}</span>
-          <span className="block text-[14px] text-tenue">{texto}</span>
-        </span>
-        {children}
-      </Link>
-    </li>
+    <div role="listitem" className="border-b border-linea last:border-0">
+      <Item asChild size="sm" className="flex-nowrap px-1">
+        <Link to={ruta}>
+          <ItemContent>
+            <ItemTitle><span className="truncate">{titulo}</span></ItemTitle>
+            <ItemDescription>{texto}</ItemDescription>
+          </ItemContent>
+          <ItemActions>{children}</ItemActions>
+        </Link>
+      </Item>
+    </div>
   )
 }

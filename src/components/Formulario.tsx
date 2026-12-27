@@ -270,10 +270,10 @@ export function MasOpciones({ campos, titulo = 'Más opciones', children }: { ca
   const id = useId()
   return (
     <div className="sm:col-span-2">
-      <button type="button" aria-expanded={visible} aria-controls={id} onClick={() => setAbierto(!visible)} className="flex min-h-10 items-center gap-2 rounded-lg font-semibold text-marca">
+      <Button type="button" variant="ghost" aria-expanded={visible} aria-controls={id} onClick={() => setAbierto(!visible)} className="-ml-3 text-marca">
         <ChevronDown className={cn('size-4 transition-transform', visible && 'rotate-180')} aria-hidden />
         {titulo}
-      </button>
+      </Button>
       {/* Oculto, no desmontado: sus valores se conservan y el foco puede ir al campo con error. */}
       <div id={id} hidden={!visible} className="mt-3 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 [&[hidden]]:hidden">{children}</div>
     </div>
