@@ -8,7 +8,7 @@ import { useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
-import { Boton, Dato, Encabezado, Estado, Nota, Uso } from '@/components/basicos'
+import { Boton, Dato, Encabezado, Estado, Nota, Seccion, Uso } from '@/components/basicos'
 import { Carga, EsqueletoDatos } from '@/components/Cargas'
 import { sirve } from '@/features/paquetes/vigentes'
 import { fecha, numero } from '@/lib/formato'
@@ -40,9 +40,8 @@ function Ficha({ empresa }: { empresa: Empresa }) {
   const vence = detalle.data?.certificado_vence_at
   const vencido = !!vence && new Date(vence) < new Date()
   return (
-    <div className="grid max-w-5xl gap-x-12 gap-y-10 lg:grid-cols-2">
-      <section>
-        <h2 className="mb-2 text-lg font-bold">{empresa.razon_social}</h2>
+    <div className="grid max-w-5xl gap-6 lg:grid-cols-2">
+      <Seccion titulo={empresa.razon_social}>
         <dl>
           <Dato nombre="RNC">{documento(empresa.rnc)}</Dato>
           {empresa.nombre_comercial && <Dato nombre="Nombre comercial">{empresa.nombre_comercial}</Dato>}
@@ -58,12 +57,11 @@ function Ficha({ empresa }: { empresa: Empresa }) {
           <Boton variante="borde" icono={Upload} onClick={() => setCargando(true)}>{vence ? 'Cambiar certificado' : 'Cargar certificado'}</Boton>
         </div>
         {cargando && <FormCertificado empresa={empresa.id} alCerrar={() => setCargando(false)} />}
-      </section>
-      <section>
-        <h2 className="mb-2 text-lg font-bold">Plan y saldo</h2>
+      </Seccion>
+      <Seccion titulo="Plan y saldo">
         <Aislar que="tu plan"><Plan empresa={empresa.id} /></Aislar>
         <Aislar que="tus secuencias"><Secuencias /></Aislar>
-      </section>
+      </Seccion>
     </div>
   )
 }

@@ -7,9 +7,11 @@ import { ESTADOS_COMPROBANTE, ESTADOS_DGII, textoDe, TIPOS_ECF } from '@/api/con
 import { useNombres } from '@/api/consultas'
 import type { Comprobante, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { BotonIcono, Dato, Encabezado, Estado, Nota } from '@/components/basicos'
+import { BotonIcono, Dato, Encabezado, Estado, Nota, Seccion } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Carga, EsqueletoLista } from '@/components/Cargas'
+import { Button } from '@/components/ui/button'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Paginas, Tabla, type Columna } from '@/components/Tabla'
 import { dinero, fecha, numero } from '@/lib/formato'
 
@@ -91,26 +93,27 @@ function Ficha({ comprobante: c, empresa, alCerrar }: { comprobante: Comprobante
         <Dato nombre="ITBIS">{dinero(c.monto_itbis)}</Dato>
         <Dato nombre="Total"><strong className="text-lg">{dinero(c.monto_total)}</strong></Dato>
       </dl>
-      <Link to={`/logs-dgii?comprobante=${c.id}`} className="mt-3 inline-block font-semibold text-marca underline">
-        {c.estado_dgii === 'RECHAZADO' ? 'Ver por qué lo rechazó la DGII' : 'Ver las respuestas de la DGII'}
-      </Link>
-      <h3 className="mt-7 mb-2 text-lg font-bold">Artículos</h3>
+      <Button asChild variant="outline" className="mt-4">
+        <Link to={`/logs-dgii?comprobante=${c.id}`}>{c.estado_dgii === 'RECHAZADO' ? 'Ver por qué lo rechazó la DGII' : 'Ver las respuestas de la DGII'}</Link>
+      </Button>
+      <Seccion titulo="Artículos" nivel={3} className="mt-4 shadow-none">
       <Carga de={detalle} esqueleto={<EsqueletoLista filas={2} />}>{() => (
-        <ul>
+        <ItemGroup className="gap-2">
           {detalle.data!.detalles?.map((d) => (
-            <li key={d.numero_linea} className="flex justify-between gap-4 border-b border-linea py-2.5 last:border-0">
-              <div className="min-w-0">
-                <p className="font-medium">{d.nombre_item}</p>
-                <p className="text-[14px] text-tenue">
+            <Item key={d.numero_linea} role="listitem" variant="outline" size="sm" className="flex-nowrap">
+              <ItemContent>
+                <ItemTitle>{d.nombre_item}</ItemTitle>
+                <ItemDescription>
                   {numero(Number(d.cantidad))} por {dinero(d.precio_unitario_item)}
                   {Number(d.descuento_monto) > 0 && `, menos ${dinero(d.descuento_monto)}`}
-                </p>
-              </div>
-              <span className="whitespace-nowrap">{dinero(d.monto_item)}</span>
-            </li>
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions className="whitespace-nowrap">{dinero(d.monto_item)}</ItemActions>
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       )}</Carga>
+      </Seccion>
       {c.observaciones && <p className="mt-4 text-tenue">{c.observaciones}</p>}
     </Dialogo>
   )

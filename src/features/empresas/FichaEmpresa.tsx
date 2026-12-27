@@ -6,10 +6,12 @@ import { api } from '@/api/cliente'
 import { CICLOS, ESTADOS_EMPRESA, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
 import { useApiKeys, useNombres, usePaquetes, useSuscripciones, useUsuarios } from '@/api/consultas'
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
-import { Boton, Dato, Estado, SiNo, Uso } from '@/components/basicos'
+import { Boton, Dato, Estado, Seccion, SiNo, Uso } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Aislar } from '@/components/Aislar'
 import { Carga, EsqueletoDatos, EsqueletoLista } from '@/components/Cargas'
+import { Button } from '@/components/ui/button'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FormUsuario } from '@/features/usuarios/FormUsuario'
 import { fecha } from '@/lib/formato'
@@ -53,38 +55,39 @@ export function FichaEmpresa({ empresa, alEditar, alCerrar }: { empresa: Empresa
         <Dato nombre="Cliente desde">{fecha(empresa.creado_at)}</Dato>
       </dl>
 
-      <h3 className="mt-7 mb-1 text-lg font-bold">Plan</h3>
+      <Seccion titulo="Plan" nivel={3} className="mt-4 shadow-none">
       <Aislar><Carga de={[suscripciones, paquetes]} esqueleto={<EsqueletoDatos filas={4} />}>{() => suscripcion ? (
         <dl>
           <Dato nombre={nombres.plan(suscripcion.plan)}><Estado de={ESTADOS_SUSCRIPCION} valor={suscripcion.estado} /></Dato>
           <Dato nombre="Cómo paga">{textoDe(CICLOS, suscripcion.ciclo)}</Dato>
           <Dato nombre="Renueva">{fecha(suscripcion.fecha_renovacion)}</Dato>
-          <Dato nombre="Comprobantes usados">{activos.length ? <Uso usado={suma('comprobantes_usados')} total={suma('total_comprobantes')} /> : <Link to={`/paquetes?nuevo&empresa=${empresa.id}`} className="text-marca underline">Asignar su primer paquete</Link>}</Dato>
+          <Dato nombre="Comprobantes usados">{activos.length ? <Uso usado={suma('comprobantes_usados')} total={suma('total_comprobantes')} /> : <Button asChild variant="link" className="h-auto p-0"><Link to={`/paquetes?nuevo&empresa=${empresa.id}`}>Asignar su primer paquete</Link></Button>}</Dato>
         </dl>
       ) : (
         <p className="text-tenue">Todavía no tiene suscripción, así que no puede facturar.</p>
       )}</Carga></Aislar>
+      </Seccion>
 
-      <h3 className="mt-7 mb-1 text-lg font-bold">API Keys activas</h3>
+      <Seccion titulo="API Keys activas" nivel={3} className="mt-4 shadow-none">
       <Aislar><Carga de={keys} esqueleto={<Skeleton className="h-5 w-40" />}>{() => <p className="text-tenue">{claves.length ? claves.map((k) => k.nombre).join(', ') : 'Ninguna.'}</p>}</Carga></Aislar>
 
-      <div className="mt-7 mb-1 flex items-center justify-between gap-3">
-        <h3 className="text-lg font-bold">Personas</h3>
-        <Boton variante="suave" icono={UserPlus} onClick={() => setCreando(true)}>Añadir administrador</Boton>
-      </div>
+      </Seccion>
+
+      <Seccion titulo="Personas" nivel={3} className="mt-4 shadow-none" accion={<Boton variante="suave" size="sm" icono={UserPlus} onClick={() => setCreando(true)}>Añadir administrador</Boton>}>
       <Aislar><Carga de={usuarios} esqueleto={<EsqueletoLista filas={2} />}>{() => !personas.length ? <p className="text-tenue">Nadie de esta empresa puede entrar todavía.</p> : (
-        <ul>
+        <ItemGroup className="gap-2">
           {personas.map((u) => (
-            <li key={u.id} className="flex items-center justify-between gap-3 border-b border-linea py-2.5 last:border-0">
-              <div className="min-w-0">
-                <p className="font-medium">{u.nombre} {u.apellido}</p>
-                <p className="truncate text-[14px] text-tenue">{u.email}</p>
-              </div>
-              <SiNo valor={u.is_active} />
-            </li>
+            <Item key={u.id} role="listitem" variant="outline" size="sm" className="flex-nowrap">
+              <ItemContent>
+                <ItemTitle>{u.nombre} {u.apellido}</ItemTitle>
+                <ItemDescription className="truncate">{u.email}</ItemDescription>
+              </ItemContent>
+              <ItemActions><SiNo valor={u.is_active} /></ItemActions>
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       )}</Carga></Aislar>
+      </Seccion>
       {creando && <FormUsuario empresa={empresa.id} alCerrar={() => setCreando(false)} />}
     </Dialogo>
   )

@@ -4,7 +4,7 @@ import { ROLES, textoDe } from '@/api/constantes'
 import { useCambio } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Dato, Encabezado } from '@/components/basicos'
+import { Dato, Encabezado, Seccion } from '@/components/basicos'
 import { Formulario, Texto, useFormulario } from '@/components/Formulario'
 import { clave, enCampo, opcional, requerido } from '@/lib/validar'
 
@@ -14,19 +14,17 @@ export default function Perfil() {
   return (
     <>
       <Encabezado titulo="Mi perfil" texto="Tus datos y la contraseña con la que entras." />
-      <div className="grid max-w-5xl gap-x-12 gap-y-10 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-2 text-lg font-bold">Tus datos</h2>
+      <div className="grid max-w-5xl items-start gap-6 lg:grid-cols-2">
+        <Seccion titulo="Tus datos">
           <dl className="mb-6">
             <Dato nombre="Correo">{usuario.email}</Dato>
             <Dato nombre="Rol">{textoDe(ROLES, usuario.rol)}</Dato>
           </dl>
           <FormDatos usuario={usuario} />
-        </section>
-        <section>
-          <h2 className="mb-4 text-lg font-bold">Cambiar la contraseña</h2>
+        </Seccion>
+        <Seccion titulo="Cambiar la contraseña">
           <FormClave />
-        </section>
+        </Seccion>
       </div>
     </>
   )

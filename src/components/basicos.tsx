@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Progress } from './ui/progress'
 import { Spinner } from './ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
@@ -60,6 +61,22 @@ export function Encabezado({ titulo, texto, children }: { titulo: string; texto:
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
+  )
+}
+
+/** Un bloque de pantalla: tarjeta con su título y, si hace falta, una acción a la derecha. */
+export function Seccion({ titulo, accion, nivel = 2, className, children }: { titulo: string; accion?: ReactNode; nivel?: 2 | 3; className?: string; children: ReactNode }) {
+  const Titulo = `h${nivel}` as const
+  return (
+    <section className="min-w-0">
+      <Card className={cn('h-full gap-4', className)}>
+        <CardHeader>
+          <CardTitle><Titulo className="text-lg leading-snug font-bold break-words">{titulo}</Titulo></CardTitle>
+          {accion && <CardAction>{accion}</CardAction>}
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
+    </section>
   )
 }
 
