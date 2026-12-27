@@ -6,6 +6,7 @@ import { api } from '@/api/cliente'
 import { ESTADOS_PAQUETE, ORIGENES_PAQUETE, textoDe } from '@/api/constantes'
 import { useCambio, useEmpresas, useNombres, usePaquetes, usePlanes, useSuscripciones } from '@/api/consultas'
 import type { Paquete, Suscripcion } from '@/api/tipos'
+import { useSesion } from '@/app/sesion'
 import { Boton, BotonIcono, Encabezado, Estado, Nota, Uso } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Formulario, Lista, Texto, useFormulario } from '@/components/Formulario'
@@ -22,6 +23,7 @@ export default function Paquetes() {
   const empresas = useEmpresas()
   const nombres = useNombres()
   const [q, setQ] = useSearchParams()
+  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
   const [editar, setEditar] = useState<Paquete | null>(null)
   /** Empresa elegida al abrir la ventana, o vacío para elegirla allí. */
   const [asignar, setAsignar] = useState<string | null>(q.has('nuevo') ? (q.get('empresa') ?? '') : null)
@@ -48,10 +50,10 @@ export default function Paquetes() {
   }
   return (
     <>
-      <Encabezado titulo="Paquetes" texto="Asigna el primero cuando la empresa empieza. Después, cada pago confirmado le da otro paquete completo.">
-        <Boton icono={Plus} onClick={() => setAsignar('')}>Asignar paquete</Boton>
+      <Encabezado titulo="Paquetes" texto={superadmin ? 'Asigna el primero cuando la empresa empieza. Después, cada pago confirmado le da otro paquete completo.' : 'Tus paquetes de comprobantes y cuánto llevas usado de cada uno.'}>
+        {superadmin && <Boton icono={Plus} onClick={() => setAsignar('')}>Asignar paquete</Boton>}
       </Encabezado>
-      {sinPaquete.length > 0 && (
+      {superadmin && sinPaquete.length > 0 && (
         <div className="mb-5">
           <Nota tono="aviso" titulo={sinPaquete.length === 1 ? 'Una empresa no puede facturar: no le quedan comprobantes' : `${sinPaquete.length} empresas no pueden facturar: no les quedan comprobantes`}>
             <ul>
@@ -68,16 +70,16 @@ export default function Paquetes() {
       )}
       <Tabla
         consulta={{ ...paquetes, isPending: paquetes.isPending || nombres.cargando, data: paquetes.data?.filter((p) => !estado || p.estado === estado) }}
-        columnas={columnas}
+        columnas={superadmin ? columnas : columnas.filter((c) => c.titulo !== 'Empresa')}
         clave={(p) => p.id}
         buscar={(p) => `${nombres.empresa(p.empresa)} ${nombres.rnc(p.empresa)} ${nombres.plan(p.plan)}`}
-        pista="Buscar por empresa, RNC o plan"
+        pista={superadmin ? 'Buscar por empresa, RNC o plan' : 'Buscar por plan'}
         filtros={<Filtro etiqueta="Estado" valor={estado} alCambiar={setEstado} opciones={ESTADOS_PAQUETE} todos="Todos los estados" />}
         vacio="No hay paquetes con este filtro."
-        acciones={(p) => <BotonIcono etiqueta={`Editar el paquete de ${nombres.empresa(p.empresa)}`} icono={Pencil} onClick={() => setEditar(p)} />}
+        acciones={superadmin ? (p) => <BotonIcono etiqueta={`Editar el paquete de ${nombres.empresa(p.empresa)}`} icono={Pencil} onClick={() => setEditar(p)} /> : undefined}
       />
       {editar && <FormPaquete paquete={editar} alCerrar={() => setEditar(null)} />}
-      {asignar !== null && <FormPaquete empresa={asignar} alCerrar={cerrar} />}
+      {superadmin && asignar !== null && <FormPaquete empresa={asignar} alCerrar={cerrar} />}
     </>
   )
 }

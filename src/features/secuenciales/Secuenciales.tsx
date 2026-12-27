@@ -14,6 +14,7 @@ import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { aFechaInput, fecha, numero } from '@/lib/formato'
 import { dia, diaOpcional, enCampo, entero, requerido } from '@/lib/validar'
 import { documento } from '@/lib/mascaras'
+import { FormRango } from './FormRango'
 
 const usados = (s: Secuencial) => Math.max(0, s.ultimo_numero - s.minimo_asignado + 1)
 const total = (s: Secuencial) => s.maximo_asignado - s.minimo_asignado + 1
@@ -32,6 +33,7 @@ export default function Secuenciales() {
   const [filtro, setFiltro] = useState(q.get('estado') ?? '')
   const [editar, setEditar] = useState<Secuencial | 'nuevo' | null>(null)
   const [cambiar, setCambiar] = useState<Secuencial | null>(null)
+  const [registrar, setRegistrar] = useState(false)
   const nombre = (s: Secuencial) => (superadmin ? `${nombres.empresa(s.empresa)}, tipo ${s.tipo_ecf}` : `Tipo ${s.tipo_ecf}`)
 
   const cambiando = useCambio(
@@ -65,8 +67,10 @@ export default function Secuenciales() {
   const visibles = superadmin ? columnas : columnas.filter((c) => c.titulo !== 'Empresa')
   return (
     <>
-      <Encabezado titulo="Secuenciales" texto={superadmin ? 'Rangos de e-NCF que la DGII autorizó a cada empresa. Los registra su punto de venta.' : 'Rangos de e-NCF que la DGII te autorizó. Los registra tu punto de venta.'}>
-        {superadmin && <Boton variante="suave" icono={Plus} onClick={() => setEditar('nuevo')}>Registrar por soporte</Boton>}
+      <Encabezado titulo="Secuenciales" texto={superadmin ? 'Rangos de e-NCF que la DGII autorizó a cada empresa. Los registra su punto de venta.' : 'Rangos de e-NCF que la DGII te autorizó. Normalmente los envía tu punto de venta; también puedes registrarlos aquí.'}>
+        {superadmin
+          ? <Boton variante="suave" icono={Plus} onClick={() => setEditar('nuevo')}>Registrar por soporte</Boton>
+          : <Boton icono={Plus} onClick={() => setRegistrar(true)}>Registrar secuencia</Boton>}
       </Encabezado>
       <Tabla
         consulta={{ ...secuenciales, isPending: secuenciales.isPending || nombres.cargando, data: secuenciales.data?.filter((s) => !filtro || situacion(s) === filtro) }}
@@ -78,12 +82,13 @@ export default function Secuenciales() {
         vacio="No hay secuencias con este filtro."
         acciones={(s) => (
           <>
-            {superadmin && <BotonIcono etiqueta={`Cambiar vencimiento de ${nombre(s)}`} icono={Pencil} onClick={() => setEditar(s)} />}
+            <BotonIcono etiqueta={`Cambiar vencimiento de ${nombre(s)}`} icono={Pencil} onClick={() => setEditar(s)} />
             <BotonIcono etiqueta={`${s.bloqueado ? 'Desbloquear' : 'Bloquear'} ${nombre(s)}`} icono={s.bloqueado ? LockOpen : Lock} peligro={!s.bloqueado} onClick={() => setCambiar(s)} />
           </>
         )}
       />
       {editar && <FormSecuencial secuencial={editar === 'nuevo' ? undefined : editar} alCerrar={() => setEditar(null)} />}
+      {registrar && <FormRango alCerrar={() => setRegistrar(false)} />}
       {cambiar && (
         <Confirmar
           titulo={`${cambiar.bloqueado ? 'Desbloquear' : 'Bloquear'} secuencia`}

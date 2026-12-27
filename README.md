@@ -35,7 +35,7 @@ La referencia de la API es `docs/integracion.md` del repositorio DerejFactAPI.
 ## Quién puede entrar
 
 - `SUPERADMIN`: todas las pantallas.
-- `ADMIN_EMPRESA`: su empresa (certificado, plan y saldo), usuarios, compradores, secuenciales, logs DGII, catálogos y comprobantes. La API le entrega solo lo de su empresa.
+- `ADMIN_EMPRESA`: su empresa (certificado, plan y saldo), usuarios, compradores, secuenciales (registrar, cambiar vencimiento y bloquear), logs DGII, catálogos, paquetes, planes y comprobantes. La API le entrega solo lo de su empresa.
 - `USUARIO_EMPRESA`: todavía no entra.
 
 Los roles y sus pantallas están en `src/app/permisos.ts`. El usuario administrador lo crea el superadministrador desde la ficha de la empresa.
