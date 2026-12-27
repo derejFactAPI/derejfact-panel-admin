@@ -83,3 +83,27 @@ export function latenciaPorDia(logs: LogDgii[]) {
   }
   return [...dias].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => mediana(v)!).slice(-14)
 }
+
+const GRUPOS = [
+  { texto: 'Aceptados', tono: 'ok', estados: ['ACEPTADO'] },
+  { texto: 'Aceptados condicionales', tono: 'ok', estados: ['ACEPTADO_CONDICIONAL'] },
+  { texto: 'Rechazados', tono: 'mal', estados: ['RECHAZADO'] },
+  { texto: 'En proceso', tono: 'marca', estados: SIN_VEREDICTO },
+] as const
+
+/**
+ * Cuántos comprobantes hay en cada estado según su respuesta más reciente de la DGII.
+ * Los cuatro grupos principales salen siempre, aunque estén en cero; el resto, solo si hay.
+ * `logs` llega del más nuevo al más antiguo.
+ */
+export function porEstadoDgii(logs: LogDgii[]) {
+  const ultimo = new Map<string, string>()
+  for (const l of logs) {
+    // Una consulta que no trajo estado no borra el que ya se sabía.
+    if (l.comprobante && !ultimo.get(l.comprobante)) ultimo.set(l.comprobante, resultadoLog(l))
+  }
+  const estados = [...ultimo.values()]
+  const principales = GRUPOS.map((g) => ({ texto: g.texto as string, tono: g.tono as string, valor: estados.filter((e) => (g.estados as readonly string[]).includes(e)).length }))
+  const resto = estados.length - principales.reduce((t, g) => t + g.valor, 0)
+  return { total: estados.length, grupos: resto ? [...principales, { texto: 'Con error u otro estado', tono: 'aviso', valor: resto }] : principales }
+}

@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
-import { acumulado, aceptacionPorDia, contar, enPeriodo, latenciaPorDia, porSemana, resumenDgii, variacion, type Barra } from './resumen'
+import { acumulado, aceptacionPorDia, contar, enPeriodo, latenciaPorDia, porEstadoDgii, porSemana, resumenDgii, variacion, type Barra } from './resumen'
 
 // La librería de gráficos pesa: se carga después de lo demás.
 const Barras = lazy(() => import('./Barras').then((m) => ({ default: m.Barras })))
@@ -50,6 +50,7 @@ export default function Inicio() {
       </Encabezado>
       <div className="flex flex-col gap-4 md:gap-6">
         <Aislar que="las cifras principales"><Principales /></Aislar>
+        <Aislar que="el conteo de comprobantes"><Comprobantes /></Aislar>
         <div className="grid gap-4 md:gap-6 xl:grid-cols-3">
           <div className="min-w-0 empty:hidden xl:col-span-2"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
           <div className="min-w-0"><Aislar que="los avisos"><Atencion /></Aislar></div>
@@ -179,6 +180,41 @@ function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%',
         <Button asChild variant="link" className="h-auto p-0"><Link to={ruta}>Ver informe</Link></Button>
       </CardFooter>
     </Card>
+  )
+}
+
+const PUNTO: Record<string, string> = { ok: 'bg-ok', mal: 'bg-mal', marca: 'bg-grafica', aviso: 'bg-aviso' }
+
+/**
+ * Cuenta todos los registros de la DGII, no solo los últimos: son totales.
+ * La lista de comprobantes no se puede pedir desde el panel, solo con API Key.
+ */
+function Comprobantes() {
+  const logs = useQuery({ queryKey: ['/dgii/logs/', 'conteo'], queryFn: () => api.todos<LogDgii>('/dgii/logs/', { page_size: 200 }) })
+  return (
+    <Seccion
+      titulo="Comprobantes enviados a la DGII"
+      accion={<Button asChild variant="link" className="h-auto p-0"><Link to="/logs-dgii">Ver informe</Link></Button>}
+    >
+      <Carga de={logs} esqueleto={<EsqueletoBarras />}>
+        {() => {
+          const { total, grupos } = porEstadoDgii(logs.data!)
+          return (
+            <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:flex">
+              {[{ texto: 'Total', tono: '', valor: total }, ...grupos].map((g) => (
+                <div key={g.texto} className="flex flex-col justify-between gap-1 rounded-md border p-3 xl:flex-1">
+                  <dt className="flex items-center gap-2 text-muted-foreground">
+                    {g.tono && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', PUNTO[g.tono])} />}
+                    {g.texto}
+                  </dt>
+                  <dd className="text-2xl font-semibold tabular-nums">{numero(g.valor)}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }}
+      </Carga>
+    </Seccion>
   )
 }
 

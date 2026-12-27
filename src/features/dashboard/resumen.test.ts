@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LogDgii } from '@/api/tipos'
-import { acumulado, enPeriodo, porSemana, variacion, contar, resumenDgii } from './resumen'
+import { porEstadoDgii, acumulado, enPeriodo, porSemana, variacion, contar, resumenDgii } from './resumen'
 
 const log = (comprobante: string | null, estado_respuesta: string, duracion_ms: number | null = null) => ({ comprobante, estado_respuesta, duracion_ms }) as LogDgii
 
@@ -41,5 +41,15 @@ describe('tendencias', () => {
     expect(variacion(3, 0)).toBeNull()
     expect(variacion(3, 2)).toBe(50)
     expect(variacion(1, 2)).toBe(-50)
+  })
+})
+
+describe('porEstadoDgii', () => {
+  const log = (comprobante: string | null, estado_respuesta: string) => ({ comprobante, estado_respuesta, tipo_operacion: 'CONSULTA_ESTADO', codigo_dgii: '' }) as never
+
+  it('cuenta cada comprobante una vez, con su último estado conocido', () => {
+    const r = porEstadoDgii([log('a', ''), log('a', 'ACEPTADO'), log('b', 'RECHAZADO'), log('b', 'EN_PROCESO'), log('c', 'ERROR_RED'), log(null, 'ACEPTADO')])
+    expect(r.total).toBe(3)
+    expect(r.grupos.map((g) => g.valor)).toEqual([1, 0, 1, 0, 1])
   })
 })
