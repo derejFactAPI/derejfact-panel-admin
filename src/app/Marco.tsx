@@ -53,7 +53,7 @@ const MENU: { titulo?: string; enlaces: [string, string, LucideIcon][] }[] = [
 ]
 
 const MENU_EMPRESA: typeof MENU = [
-  { enlaces: [['/', 'Panel', LayoutDashboard], ['/usuarios', 'Usuarios', Users]] },
+  { enlaces: [['/', 'Panel', LayoutDashboard]] },
   {
     titulo: 'Facturación electrónica',
     enlaces: [

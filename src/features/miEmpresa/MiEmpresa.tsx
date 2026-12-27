@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/api/cliente'
 import { CICLOS, ESTADOS_EMPRESA, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
-import { useCompradores, useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones, useUsuarios } from '@/api/consultas'
+import { useCompradores, useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones } from '@/api/consultas'
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
@@ -21,7 +21,7 @@ import { FormCertificado } from './FormCertificado'
 
 /**
  * Portada de las cuentas de empresa. Todo sale de listas que la API ya limita a la empresa de quien entra,
- * así que aquí no se puede ver nada de otra. Al usuario común no le entrega empresa, saldo ni usuarios.
+ * así que aquí no se puede ver nada de otra. Al usuario común no le entrega empresa ni saldo.
  */
 export default function MiEmpresa() {
   const { usuario } = useSesion()
@@ -49,7 +49,7 @@ function Cifras({ admin }: { admin: boolean }) {
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
   const dias = logs.data ? aceptacionPorDia(logs.data.results) : []
   return (
-    <section aria-label="Tus cifras" className={admin ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'}>
+    <section aria-label="Tus cifras" className={admin ? 'grid gap-4 md:grid-cols-3' : 'grid gap-4 sm:grid-cols-2'}>
       {admin && <Disponibles />}
       <Indicador
         titulo="Compradores"
@@ -70,7 +70,6 @@ function Cifras({ admin }: { admin: boolean }) {
         unidad=" pts"
         contra="último día, vs. el anterior"
       />
-      {admin && <Equipo />}
     </section>
   )
 }
@@ -83,11 +82,6 @@ function Disponibles() {
   const s = propias?.find((x) => x.esta_activa) ?? propias?.[0]
   const quedan = paquetes.data && propias && paquetes.data.filter((p) => p.empresa === usuario?.empresa && s && sirve(p, s.dias_gracia)).reduce((t, p) => t + p.comprobantes_restantes, 0)
   return <Indicador titulo="Comprobantes disponibles" ruta="/paquetes" consulta={paquetes} valor={quedan === undefined ? undefined : numero(quedan)} nota={s ? `Renueva el ${fecha(s.fecha_renovacion)}` : 'Sin suscripción'} />
-}
-
-function Equipo() {
-  const usuarios = useUsuarios()
-  return <Indicador titulo="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data && numero(usuarios.data.length)} nota={usuarios.data && `Con acceso: ${numero(usuarios.data.filter((u) => u.is_active).length)}`} />
 }
 
 /** Datos, certificado y plan: solo para quien administra la empresa. */
