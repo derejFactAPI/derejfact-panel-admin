@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { textoDe, type Opcion, type Tono } from '@/api/constantes'
 import { cn } from '@/lib/cn'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert'
+import { Avatar, AvatarFallback } from './ui/avatar'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from './ui/card'
@@ -77,6 +78,16 @@ export function Seccion({ titulo, accion, nivel = 2, className, children }: { ti
         <CardContent>{children}</CardContent>
       </Card>
     </section>
+  )
+}
+
+/** La API no guarda fotos: se muestran las iniciales. El nombre va escrito al lado, así que no se lee dos veces. */
+export function Iniciales({ nombre, className }: { nombre: string; className?: string }) {
+  const [primera = '', segunda = ''] = nombre.trim().split(/\s+/)
+  return (
+    <Avatar size="lg" aria-hidden>
+      <AvatarFallback className={cn('bg-marca-suave font-bold text-marca-fuerte', className)}>{(primera.charAt(0) + segunda.charAt(0)).toUpperCase()}</AvatarFallback>
+    </Avatar>
   )
 }
 
