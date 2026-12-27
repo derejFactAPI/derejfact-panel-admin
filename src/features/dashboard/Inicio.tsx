@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/cn'
 import { dinero, fecha, fechaHora, numero } from '@/lib/formato'
-import { acumulado, aceptacionPorDia, contar, enPeriodo, porSemana, resumenDgii, variacion, type Barra } from './resumen'
+import { acumulado, aceptacionPorDia, contar, enPeriodo, latenciaPorDia, porSemana, resumenDgii, variacion, type Barra } from './resumen'
 
 // La librería de gráficos pesa: se carga después de lo demás.
 const Barras = lazy(() => import('./Barras').then((m) => ({ default: m.Barras })))
@@ -125,11 +125,13 @@ function Principales() {
 }
 
 /** Cifra con su tendencia: cuánto cambió, la curva y el paso al detalle. */
-function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%', contra }: { titulo: string; ruta: string; consulta: Consulta; valor?: string; serie?: number[]; cambio?: number | null; unidad?: string; contra: string }) {
+function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%', contra, nota, menosEsMejor }: { titulo: string; ruta: string; consulta: Consulta; valor?: string; serie?: number[]; cambio?: number | null; unidad?: string; contra?: string; nota?: string; menosEsMejor?: boolean }) {
   const fallo = consulta.error && valor == null
   const sube = !!cambio && cambio > 0
   const baja = !!cambio && cambio < 0
   const Flecha = sube ? ArrowUp : baja ? ArrowDown : Minus
+  const bien = menosEsMejor ? baja : sube
+  const mal = menosEsMejor ? sube : baja
   return (
     <Card className="h-full gap-3 pt-4 pb-0">
       <CardHeader className="px-4">
@@ -150,13 +152,15 @@ function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%',
           <div className="text-3xl font-semibold tracking-tight tabular-nums">{valor ?? (consulta.error ? '—' : <Skeleton className="h-9 w-20" />)}</div>
           {fallo ? (
             <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="h-auto p-0 text-mal">No cargó. Reintentar</Button>
+          ) : nota ? (
+            <p className="mt-1 text-xs text-muted-foreground">{nota}</p>
           ) : cambio === undefined ? (
             <Skeleton className="mt-1 h-4 w-24" />
           ) : (
             <p className="mt-1 text-xs text-muted-foreground">
               {cambio === null ? 'Sin datos para comparar' : (
                 <>
-                  <span className={cn('mr-1 inline-flex items-center gap-0.5 font-medium', sube && 'text-ok', baja && 'text-mal')}>
+                  <span className={cn('mr-1 inline-flex items-center gap-0.5 font-medium', bien && 'text-ok', mal && 'text-mal')}>
                     <Flecha className="size-3" aria-label={sube ? 'Subió' : baja ? 'Bajó' : 'Sin cambios'} />{numero(Math.abs(cambio))}{unidad}
                   </span>
                   <span className="block">{contra}</span>
@@ -167,7 +171,7 @@ function Indicador({ titulo, ruta, consulta, valor, serie, cambio, unidad = '%',
         </div>
         {serie && serie.length > 1 && (
           <Suspense fallback={<Skeleton className="h-14 w-24 shrink-0" />}>
-            <Tendencia valores={serie} color={baja ? 'var(--mal)' : sube ? 'var(--ok)' : 'var(--grafica)'} />
+            <Tendencia valores={serie} color={mal ? 'var(--mal)' : bien ? 'var(--ok)' : 'var(--grafica)'} />
           </Suspense>
         )}
       </CardContent>
@@ -195,42 +199,69 @@ function Totales() {
   const planes = usePlanes()
   const secuenciales = useSecuenciales()
   const logs = useLogs()
+  const [ahora] = useState(() => Date.now())
   const dgii = logs.data ? resumenDgii(logs.data.results) : null
   const latencia = latenciaMediana()
+  const tiempos = logs.data ? latenciaPorDia(logs.data.results) : []
   const milisegundos = (v: number | null) => (v === null ? 'Sin datos' : `${numero(v)} ms`)
-  return (
-    <section aria-label="Actividad y sistema" className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      <Cifra menor texto="Comprobantes sin usar" ruta="/paquetes" consulta={paquetes} valor={paquetes.data && numero(paquetes.data.filter((p) => p.estado === 'ACTIVO').reduce((t, p) => t + p.comprobantes_restantes, 0))} />
-      <Cifra menor texto="Paquetes activos" ruta="/paquetes" consulta={paquetes} valor={paquetes.data && numero(paquetes.data.filter((p) => p.estado === 'ACTIVO').length)} />
-      <Cifra menor texto="API Keys activas" ruta="/api-keys" consulta={keys} valor={keys.data && numero(keys.data.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length)} />
-      <Cifra menor texto="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data && numero(usuarios.data.length)} />
-      <Cifra menor texto="Planes activos" ruta="/planes" consulta={planes} valor={planes.data && numero(planes.data.filter((p) => p.activo).length)} />
-      <Cifra menor texto="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data && numero(secuenciales.data.filter((s) => s.bloqueado).length)} />
-      <Cifra menor texto="Respuesta de la DGII" ruta="/logs-dgii" consulta={logs} valor={dgii ? milisegundos(dgii.latencia) : undefined} />
-      <Cifra menor texto="Respuesta de la API" ruta="/logs-dgii" consulta={logs} valor={latencia === null ? undefined : milisegundos(latencia)} />
-    </section>
-  )
-}
 
-/** Tarjeta de una cifra. El enlace la cubre entera; el botón de reintentar queda por encima. */
-function Cifra({ texto, ruta, consulta, valor, pie, menor }: { texto: string; ruta: string; consulta: Consulta; valor?: string; pie?: string | null; menor?: boolean }) {
-  const fallo = consulta.error && valor == null
+  const activos = paquetes.data?.filter((p) => p.estado === 'ACTIVO')
+  const compras = paquetes.data?.map((p) => p.fecha_compra)
+  const comprados = paquetes.data?.map((p) => p.total_comprobantes)
+  const claves = keys.data?.map((k) => k.creado_at)
+  const personas = usuarios.data?.map((u) => u.creado_at)
   return (
-    <Card className={cn('relative h-full justify-between transition-colors hover:bg-accent/50', menor ? 'gap-2 py-4' : 'gap-3')}>
-      <CardHeader className={cn(menor && 'px-4')}>
-        <CardDescription>
-          <Link to={ruta} className="after:absolute after:inset-0 after:rounded-xl">{texto}</Link>
-        </CardDescription>
-        <CardTitle className={cn('font-semibold tabular-nums', menor ? 'text-xl' : 'text-3xl')}>
-          {valor ?? (consulta.error ? '—' : <Skeleton className={cn('w-20', menor ? 'h-5' : 'h-8')} />)}
-        </CardTitle>
-      </CardHeader>
-      {(fallo || pie) && (
-        <CardFooter className={cn('text-muted-foreground', menor && 'px-4')}>
-          {fallo ? <Button type="button" variant="link" onClick={() => void consulta.refetch()} className="relative h-auto p-0 text-mal">No cargó. Reintentar</Button> : pie}
-        </CardFooter>
-      )}
-    </Card>
+    <section aria-label="Actividad y sistema" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Indicador
+        titulo="Comprobantes sin usar"
+        ruta="/paquetes"
+        consulta={paquetes}
+        valor={activos && numero(activos.reduce((t, p) => t + p.comprobantes_restantes, 0))}
+        serie={compras && porSemana(compras, ahora, 12, comprados)}
+        cambio={compras && variacion(enPeriodo(compras, ahora, 30, 0, comprados), enPeriodo(compras, ahora, 30, 30, comprados))}
+        contra="asignados, vs. mes anterior"
+      />
+      <Indicador
+        titulo="Paquetes activos"
+        ruta="/paquetes"
+        consulta={paquetes}
+        valor={activos && numero(activos.length)}
+        serie={compras && porSemana(compras, ahora)}
+        cambio={compras && variacion(enPeriodo(compras, ahora, 30), enPeriodo(compras, ahora, 30, 30))}
+        contra="paquetes nuevos, vs. mes anterior"
+      />
+      <Indicador
+        titulo="API Keys activas"
+        ruta="/api-keys"
+        consulta={keys}
+        valor={keys.data && numero(keys.data.filter((k) => k.activa && !k.revocado_at && !caducada(k)).length)}
+        serie={claves && acumulado(claves, ahora)}
+        cambio={claves && variacion(claves.length, claves.length - enPeriodo(claves, ahora, 30))}
+        contra="creadas, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Usuarios"
+        ruta="/usuarios"
+        consulta={usuarios}
+        valor={personas && numero(personas.length)}
+        serie={personas && acumulado(personas, ahora)}
+        cambio={personas && variacion(personas.length, personas.length - enPeriodo(personas, ahora, 30))}
+        contra="registrados, vs. hace un mes"
+      />
+      <Indicador titulo="Planes activos" ruta="/planes" consulta={planes} valor={planes.data && numero(planes.data.filter((p) => p.activo).length)} nota={planes.data && `de ${numero(planes.data.length)} en el catálogo`} />
+      <Indicador titulo="Secuencias bloqueadas" ruta="/secuenciales?estado=bloqueado" consulta={secuenciales} valor={secuenciales.data && numero(secuenciales.data.filter((s) => s.bloqueado).length)} nota={secuenciales.data && `de ${numero(secuenciales.data.length)} secuencias registradas`} />
+      <Indicador
+        titulo="Respuesta de la DGII"
+        ruta="/logs-dgii"
+        consulta={logs}
+        valor={dgii ? milisegundos(dgii.latencia) : undefined}
+        serie={logs.data && tiempos}
+        cambio={logs.data && (tiempos.length > 1 ? variacion(tiempos.at(-1)!, tiempos.at(-2)!) : null)}
+        menosEsMejor
+        contra="último día, vs. el anterior"
+      />
+      <Indicador titulo="Respuesta de la API" ruta="/logs-dgii" consulta={logs} valor={latencia === null ? undefined : milisegundos(latencia)} nota="Medida desde este navegador" />
+    </section>
   )
 }
 

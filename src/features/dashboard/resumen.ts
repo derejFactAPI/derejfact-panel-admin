@@ -42,19 +42,19 @@ export function contar<T>(lista: T[], grupo: (x: T) => string): Barra[] {
 
 const DIA = 86_400_000
 
-/** Cuántas fechas caen en los `dias` que terminan `hace` días atrás. */
-export function enPeriodo(fechas: string[], ahora: number, dias: number, hace = 0) {
+/** Cuántas fechas caen en los `dias` que terminan `hace` días atrás. Con `pesos`, suma lo que vale cada una. */
+export function enPeriodo(fechas: string[], ahora: number, dias: number, hace = 0, pesos?: number[]) {
   const fin = ahora - hace * DIA
-  return fechas.filter((f) => { const t = Date.parse(f); return t <= fin && t > fin - dias * DIA }).length
+  return fechas.reduce((total, f, i) => { const t = Date.parse(f); return t <= fin && t > fin - dias * DIA ? total + (pesos?.[i] ?? 1) : total }, 0)
 }
 
 /** Total acumulado al final de cada una de las últimas `semanas`, de la más antigua a la de ahora. */
 export const acumulado = (fechas: string[], ahora: number, semanas = 12) =>
   Array.from({ length: semanas }, (_, i) => fechas.filter((f) => Date.parse(f) <= ahora - (semanas - 1 - i) * 7 * DIA).length)
 
-/** Cuántas fechas hubo en cada una de las últimas `semanas`. */
-export const porSemana = (fechas: string[], ahora: number, semanas = 12) =>
-  Array.from({ length: semanas }, (_, i) => enPeriodo(fechas, ahora, 7, (semanas - 1 - i) * 7))
+/** Lo que hubo en cada una de las últimas `semanas`. */
+export const porSemana = (fechas: string[], ahora: number, semanas = 12, pesos?: number[]) =>
+  Array.from({ length: semanas }, (_, i) => enPeriodo(fechas, ahora, 7, (semanas - 1 - i) * 7, pesos))
 
 /** Variación en porcentaje. Sin un valor anterior no hay con qué comparar. */
 export const variacion = (actual: number, anterior: number) => (anterior ? Math.round(((actual - anterior) / anterior) * 100) : null)
@@ -71,4 +71,15 @@ export function aceptacionPorDia(logs: LogDgii[]) {
     dias.set(dia, [...(dias.get(dia) ?? []), l])
   }
   return [...dias].sort(([a], [b]) => a.localeCompare(b)).flatMap(([, l]) => resumenDgii(l).aceptacion ?? []).slice(-14)
+}
+
+/** Tiempo habitual de respuesta de la DGII en cada día, del más antiguo al más reciente. */
+export function latenciaPorDia(logs: LogDgii[]) {
+  const dias = new Map<string, number[]>()
+  for (const l of logs) {
+    if (l.duracion_ms == null) continue
+    const dia = l.creado_at.slice(0, 10)
+    dias.set(dia, [...(dias.get(dia) ?? []), l.duracion_ms])
+  }
+  return [...dias].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => mediana(v)!).slice(-14)
 }
