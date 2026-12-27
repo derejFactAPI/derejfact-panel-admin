@@ -4,33 +4,130 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/api/cliente'
 import { CICLOS, ESTADOS_EMPRESA, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
-import { useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones } from '@/api/consultas'
+import { useCompradores, useEmpresas, useNombres, usePaquetes, useSecuenciales, useSuscripciones, useUsuarios } from '@/api/consultas'
 import type { Empresa, EmpresaDetalle } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Aislar } from '@/components/Aislar'
 import { Boton, Dato, Encabezado, Estado, Nota, Seccion, Uso } from '@/components/basicos'
-import { Carga, EsqueletoDatos } from '@/components/Cargas'
+import { Carga, EsqueletoDatos, EsqueletoLista } from '@/components/Cargas'
+import { Button } from '@/components/ui/button'
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
+import { Comprobantes, Envios, Indicador, useLogs } from '@/features/dashboard/piezas'
+import { acumulado, aceptacionPorDia, enPeriodo, resumenDgii, variacion } from '@/features/dashboard/resumen'
 import { sirve } from '@/features/paquetes/vigentes'
 import { fecha, numero } from '@/lib/formato'
 import { documento } from '@/lib/mascaras'
 import { FormCertificado } from './FormCertificado'
 
-/** Portada del administrador: sus datos, su certificado y lo que le queda. La API solo le entrega su empresa. */
+/**
+ * Portada de las cuentas de empresa. Todo sale de listas que la API ya limita a la empresa de quien entra,
+ * así que aquí no se puede ver nada de otra. Al usuario común no le entrega empresa, saldo ni usuarios.
+ */
 export default function MiEmpresa() {
+  const { usuario } = useSesion()
+  const admin = usuario?.rol === 'ADMIN_EMPRESA'
+  const nombre = usuario?.empresa_detalle?.razon_social
+  return (
+    <>
+      <Encabezado titulo={usuario?.nombre ? `Hola, ${usuario.nombre}` : 'Panel'} texto={nombre ? `Así está ${nombre} en DerejFact.` : 'Así está tu empresa en DerejFact.'} />
+      <div className="flex flex-col gap-4 md:gap-6">
+        <Aislar que="tus cifras"><Cifras admin={admin} /></Aislar>
+        <Aislar que="el conteo de comprobantes"><Comprobantes /></Aislar>
+        <div className="empty:hidden"><Aislar que="la gráfica de facturas"><Envios /></Aislar></div>
+        {admin && <Aislar que="los datos de tu empresa"><Datos /></Aislar>}
+        <Aislar que="tus compradores"><Recientes /></Aislar>
+      </div>
+    </>
+  )
+}
+
+function Cifras({ admin }: { admin: boolean }) {
+  const compradores = useCompradores()
+  const logs = useLogs()
+  const [ahora] = useState(() => Date.now())
+  const altas = compradores.data?.map((c) => c.creado_at)
+  const dgii = logs.data ? resumenDgii(logs.data.results) : null
+  const dias = logs.data ? aceptacionPorDia(logs.data.results) : []
+  return (
+    <section aria-label="Tus cifras" className={admin ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'}>
+      {admin && <Disponibles />}
+      <Indicador
+        titulo="Compradores"
+        ruta="/compradores"
+        consulta={compradores}
+        valor={altas && numero(altas.length)}
+        serie={altas && acumulado(altas, ahora)}
+        cambio={altas && variacion(altas.length, altas.length - enPeriodo(altas, ahora, 30))}
+        contra="registrados, vs. hace un mes"
+      />
+      <Indicador
+        titulo="Aceptación de la DGII"
+        ruta="/logs-dgii"
+        consulta={logs}
+        valor={dgii ? (dgii.aceptacion === null ? 'Sin datos' : `${dgii.aceptacion.toLocaleString('es-DO')}%`) : undefined}
+        serie={logs.data && dias}
+        cambio={logs.data && (dias.length > 1 ? Math.round(dias.at(-1)! - dias.at(-2)!) : null)}
+        unidad=" pts"
+        contra="último día, vs. el anterior"
+      />
+      {admin && <Equipo />}
+    </section>
+  )
+}
+
+function Disponibles() {
+  const { usuario } = useSesion()
+  const paquetes = usePaquetes()
+  const suscripciones = useSuscripciones()
+  const propias = suscripciones.data?.filter((s) => s.empresa === usuario?.empresa)
+  const s = propias?.find((x) => x.esta_activa) ?? propias?.[0]
+  const quedan = paquetes.data && propias && paquetes.data.filter((p) => p.empresa === usuario?.empresa && s && sirve(p, s.dias_gracia)).reduce((t, p) => t + p.comprobantes_restantes, 0)
+  return <Indicador titulo="Comprobantes disponibles" ruta="/paquetes" consulta={paquetes} valor={quedan === undefined ? undefined : numero(quedan)} nota={s ? `Renueva el ${fecha(s.fecha_renovacion)}` : 'Sin suscripción'} />
+}
+
+function Equipo() {
+  const usuarios = useUsuarios()
+  return <Indicador titulo="Usuarios" ruta="/usuarios" consulta={usuarios} valor={usuarios.data && numero(usuarios.data.length)} nota={usuarios.data && `Con acceso: ${numero(usuarios.data.filter((u) => u.is_active).length)}`} />
+}
+
+/** Datos, certificado y plan: solo para quien administra la empresa. */
+function Datos() {
   const { usuario } = useSesion()
   const empresas = useEmpresas()
   return (
-    <>
-      <Encabezado titulo={usuario?.nombre ? `Hola, ${usuario.nombre}` : 'Mi empresa'} texto="Así está tu empresa en DerejFact." />
-      <Carga de={empresas} esqueleto={<EsqueletoDatos filas={5} />}>
+    <Carga de={empresas} esqueleto={<EsqueletoDatos filas={5} />}>
+      {() => {
+        const empresa = empresas.data!.find((e) => e.id === usuario?.empresa)
+        return empresa ? <Ficha empresa={empresa} /> : (
+          <Nota tono="aviso" titulo="Tu usuario no tiene una empresa activa">Pide al soporte de DerejFact que lo revise.</Nota>
+        )
+      }}
+    </Carga>
+  )
+}
+
+function Recientes() {
+  const compradores = useCompradores()
+  return (
+    <Seccion titulo="Compradores recientes" accion={<Button asChild variant="link" className="h-auto p-0"><Link to="/compradores">Ver todos</Link></Button>}>
+      <Carga de={compradores} esqueleto={<EsqueletoLista filas={3} />}>
         {() => {
-          const empresa = empresas.data!.find((e) => e.id === usuario?.empresa)
-          return empresa ? <Ficha empresa={empresa} /> : (
-            <Nota tono="aviso" titulo="Tu usuario no tiene una empresa activa">Pide al soporte de DerejFact que lo revise.</Nota>
-          )
+          const lista = [...compradores.data!].sort((a, b) => b.creado_at.localeCompare(a.creado_at)).slice(0, 5)
+          return lista.length ? (
+            <ItemGroup className="gap-2">
+              {lista.map((c) => (
+                <Item key={c.id} variant="outline" size="sm">
+                  <ItemContent>
+                    <ItemTitle>{c.razon_social}</ItemTitle>
+                    <ItemDescription>{documento(c.rnc_cedula)} · desde el {fecha(c.creado_at)}</ItemDescription>
+                  </ItemContent>
+                </Item>
+              ))}
+            </ItemGroup>
+          ) : <p className="text-tenue">Todavía no hay compradores.</p>
         }}
       </Carga>
-    </>
+    </Seccion>
   )
 }
 
@@ -40,7 +137,7 @@ function Ficha({ empresa }: { empresa: Empresa }) {
   const vence = detalle.data?.certificado_vence_at
   const vencido = !!vence && new Date(vence) < new Date()
   return (
-    <div className="grid max-w-5xl gap-6 lg:grid-cols-2">
+    <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
       <Seccion titulo={empresa.razon_social}>
         <dl>
           <Dato nombre="RNC">{documento(empresa.rnc)}</Dato>

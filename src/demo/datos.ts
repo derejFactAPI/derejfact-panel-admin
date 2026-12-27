@@ -68,7 +68,7 @@ export function crearDatos() {
       return { id: uuid(), empresa: e.id, tipo_ecf: tipo, ultimo_numero: ultimo, minimo_asignado: 1, maximo_asignado: maximo, fecha_vencimiento_secuencia: tipo === 31 ? dia(-370) : null, bloqueado: i === 3 && tipo === 31, motivo_bloqueo: i === 3 && tipo === 31 ? 'Rango en revisión con la DGII' : '', proximo_encf: `E${tipo}${String(ultimo + 1).padStart(10, '0')}`, porcentaje_uso: (ultimo / maximo) * 100, casi_agotado: ultimo / maximo > 0.9 }
     }),
   )
-  const clientes: Fila[] = ['Constructora Inventada', 'Oficina de Muestra', 'Hotel Supuesto', 'Escuela Ejemplar'].map((razon_social, i) => ({ id: uuid(), rnc_cedula: `13100000${i + 1}`, razon_social, direccion: 'Calle Ejemplo 1', email: `compras${i + 1}@example.com`, telefono: '809-555-0100', creado_at: hace(i * 9 + 2) }))
+  const clientes: Fila[] = ['Constructora Inventada', 'Oficina de Muestra', 'Hotel Supuesto', 'Escuela Ejemplar'].map((razon_social, i) => ({ id: uuid(), empresa: empresas[i % 2]!.id, rnc_cedula: `13100000${i + 1}`, razon_social, direccion: 'Calle Ejemplo 1', email: `compras${i + 1}@example.com`, telefono: '809-555-0100', creado_at: hace(i * 9 + 2) }))
   const comprobantes: Fila[] = Array.from({ length: 64 }, (_, i) => {
     const e = empresas[[0, 1, 2, 3, 5, 8][i % 6]!]!
     const tipo = i % 3 ? 32 : 31
