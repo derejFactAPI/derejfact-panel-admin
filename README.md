@@ -7,18 +7,18 @@ Reescritura en React del panel HTML (`derejPanAdmin`). El original no se toca: e
 Necesita Node 22.22 o superior.
 
 ```bash
-npm install
-npm run demo   # datos inventados, sin API: http://127.0.0.1:5500
-npm run dev    # contra la API real
+pnpm install
+pnpm demo   # datos inventados, sin API: http://127.0.0.1:5500
+pnpm dev    # contra la API real
 ```
 
-`npm run dev` usa `http://127.0.0.1:8000/api/v1`. Para otra dirección, copia `.env.example` como `.env.local` y cambia `VITE_API_URL`. La API debe admitir el origen del panel en CORS.
+`pnpm dev` usa `http://127.0.0.1:8000/api/v1`. Para otra dirección, copia `.env.example` como `.env.local` y cambia `VITE_API_URL`. La API debe admitir el origen del panel en CORS.
 
 | Comando | Para qué |
 | --- | --- |
-| `npm run build` | Revisa los tipos y genera `dist/` |
-| `npm run lint` | Reglas de código |
-| `npm test` | Pruebas de sesión, formatos y cifras del panel general |
+| `pnpm build` | Revisa los tipos y genera `dist/` |
+| `pnpm lint` | Reglas de código |
+| `pnpm test` | Pruebas de sesión, formatos y cifras del panel general |
 
 ## Cómo está organizado
 
@@ -27,7 +27,7 @@ npm run dev    # contra la API real
 - `src/components`: tabla, formulario, ventanas y avisos que usan todas las pantallas.
 - `src/components/ui`: piezas de shadcn/ui (Radix) con los colores del panel. Son código propio: se pueden cambiar. Las pantallas usan casi siempre las de `src/components`.
 - `src/features`: una carpeta por pantalla.
-- `src/demo`: API simulada; solo se carga con `npm run demo`.
+- `src/demo`: API simulada; solo se carga con `pnpm demo`.
 - `src/index.css`: todos los colores.
 
 La referencia de la API es `docs/integracion.md` del repositorio DerejFactAPI.
