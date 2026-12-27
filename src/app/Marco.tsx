@@ -139,7 +139,9 @@ function Ruta({ usuario, pathname }: { usuario: Usuario; pathname: string }) {
   const [inicio, nombreInicio] = menuDe(usuario)[0]!.enlaces[0]!
   const pagina = paginasDe(usuario).find(([ruta]) => ruta === pathname)
   if (!pagina || pathname === inicio) return null
-  const grupo = menuDe(usuario).find((g) => g.enlaces.some(([ruta]) => ruta === pathname))?.titulo
+  const titulo = menuDe(usuario).find((g) => g.enlaces.some(([ruta]) => ruta === pathname))?.titulo
+  // «Empresas › Empresas» no dice nada: el grupo se omite si se llama como la página.
+  const grupo = titulo === pagina[1] ? undefined : titulo
   return (
     <Breadcrumb className="mb-3">
       <BreadcrumbList>
