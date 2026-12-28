@@ -74,6 +74,7 @@
   --color-input: var(--campo-borde);
   --color-ring: #a1a1a1;
   --color-grafica: var(--grafica);
+  --color-portada: #0a0a0a;
   --color-sidebar: var(--barra);
   --color-sidebar-foreground: var(--tinta);
   --color-sidebar-accent: var(--suave);
