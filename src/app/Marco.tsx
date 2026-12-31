@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users,
+  BadgeDollarSign, ChartColumn, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
@@ -21,7 +21,7 @@ import { useSesion } from './sesion'
 import { useTema } from './tema'
 
 const MENU: { titulo?: string; enlaces: [string, string, LucideIcon][] }[] = [
-  { enlaces: [['/', 'Panel general', LayoutDashboard]] },
+  { enlaces: [['/', 'Panel general', LayoutDashboard], ['/metricas', 'Métricas', ChartColumn]] },
   {
     titulo: 'Empresas',
     enlaces: [

@@ -81,7 +81,11 @@ export function crearDatos() {
     const mensajes = c.estado_dgii === 'RECHAZADO' ? [{ valor: 'El monto total no coincide con la suma de los artículos (ejemplo).', codigo: '2045' }] : []
     return { id: uuid(), empresa: c.empresa, empresa_rnc: c.rnc_emisor, comprobante: c.id, comprobante_encf: c.encf, tipo_operacion: 'CONSULTA_ESTADO', ambiente: 'TesteCF', endpoint: '/consultaresultado/api/consultas/estado', http_status: 200, estado_respuesta: c.estado_dgii, codigo_dgii: c.estado_dgii === 'RECHAZADO' ? '2' : '1', mensaje_dgii: mensajes[0]?.valor ?? '', respuesta_raw: { estado: c.estado_dgii, encf: c.encf, mensajes }, codigo_error: '', mensaje: '', exitoso: true, duracion_ms: 380 + ((i * 97) % 500), creado_at: c.creado_at }
   })
+  const webhooks: Fila[] = [0, 1, 3].map((i, k) => ({ id: uuid(), empresa: empresas[i]!.id, nombre: 'Avisos al punto de venta', url: 'https://example.com/avisos', eventos: ['comprobante.aceptado'], estado: k === 1 ? 'FALLANDO' : 'ACTIVO', activo: true, ultimo_intento_at: hace(k), ultimo_http_status: k === 1 ? 500 : 200 }))
+  const entregas: Fila[] = webhooks.flatMap((w, k) => Array.from({ length: 6 }, (_, i) => ({ id: uuid(), webhook: w.id, evento: 'comprobante.aceptado', estado: k === 1 && i < 2 ? 'FALLIDO' : 'ENTREGADO', intentos: 1, creado_at: hace(i) })))
   return {
+    webhooks,
+    'webhook-entregas': entregas,
     empresas, planes, suscripciones, paquetes, usuarios, pagos, secuenciales, clientes, comprobantes,
     'api-keys': apiKeys,
     'pagos/historial': historial,
