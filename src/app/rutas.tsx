@@ -24,6 +24,7 @@ const Pagos = lazy(() => import('@/features/pagos/Pagos'))
 const Suscripciones = lazy(() => import('@/features/suscripciones/Suscripciones'))
 const Paquetes = lazy(() => import('@/features/paquetes/Paquetes'))
 const Planes = lazy(() => import('@/features/planes/Planes'))
+const Metricas = lazy(() => import('@/features/metricas/Metricas'))
 
 /** La portada depende del rol: el panel general o el de la empresa propia. */
 function Inicio() {
@@ -75,6 +76,7 @@ export const rutas: RouteObject[] = [
           { path: 'suscripciones', Component: Suscripciones },
           { path: 'paquetes', Component: Paquetes },
           { path: 'planes', Component: Planes },
+          { path: 'metricas', Component: Metricas },
           { path: '*', Component: NoExiste },
         ],
       },
