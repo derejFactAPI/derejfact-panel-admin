@@ -213,3 +213,23 @@ export interface LogDgii {
 }
 
 export interface Pagina<T> { count: number; next: string | null; previous: string | null; results: T[] }
+
+export interface Webhook {
+  id: string
+  empresa: string
+  nombre: string
+  url: string
+  eventos: string[]
+  estado: string
+  activo: boolean
+  ultimo_intento_at: string | null
+  ultimo_http_status: number | null
+}
+
+export interface WebhookEntrega {
+  id: string
+  evento: string
+  estado: string
+  intentos: number
+  creado_at: string
+}

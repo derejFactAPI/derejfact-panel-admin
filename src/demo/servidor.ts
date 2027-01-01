@@ -52,6 +52,7 @@ export function activarDemo() {
     const filas = datos[lista]
     const fila = filas?.find((f) => String(f[clave]) === decodeURIComponent(id))
     if (!filas || !fila) return responder({ detail: 'No encontrado.' }, 404)
+    if (accion === 'entregas') return listar('webhook-entregas', new URLSearchParams({ webhook: id }))
     if (accion) return actuar(accion, fila, cuerpo, formato)
     if (metodo === 'GET') return responder(fila)
     if (metodo === 'DELETE') {
@@ -63,7 +64,9 @@ export function activarDemo() {
 
   function listar(ruta: string, q: URLSearchParams): Response {
     let filas = propias(ruta, datos[ruta]!)
+    if (ruta === 'webhook-entregas') filas = filas.filter((e) => e.webhook === q.get('webhook'))
     if (ruta === 'pagos') filas = filas.filter((p) => p.estado === (q.get('estado') ?? 'PENDIENTE'))
+    if (ruta === 'webhooks' && q.get('empresa')) filas = filas.filter((w) => w.empresa === q.get('empresa'))
     if (ruta === 'dgii/logs') {
       const [desde, hasta] = [q.get('fecha_desde'), q.get('fecha_hasta')]
       const iguales = { empresa_id: 'empresa', estado: 'estado_respuesta', tipo_operacion: 'tipo_operacion', comprobante_id: 'comprobante' }
