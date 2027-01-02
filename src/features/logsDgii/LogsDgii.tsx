@@ -3,7 +3,7 @@ import { ChevronDown, Eye, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '@/api/cliente'
-import { ESTADOS_LOG, OPERACIONES_DGII, resultadoLog, textoDe } from '@/api/constantes'
+import { ESTADOS_LOG, FILTRO_RESULTADO_LOG, OPERACIONES_DGII, resultadoLog, textoDe } from '@/api/constantes'
 import { useCambio, useEmpresas, useNombres } from '@/api/consultas'
 import type { LogDgii, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
@@ -80,7 +80,7 @@ export default function LogsDgii() {
         filtros={
           <>
             {superadmin && <Filtro etiqueta="Empresa" valor={f.empresa} alCambiar={(v) => filtrar('empresa', v)} opciones={(empresas.data ?? []).map((e) => ({ valor: e.id, texto: `${e.razon_social} · ${documento(e.rnc)}` }))} todos="Todas las empresas" />}
-            <Filtro etiqueta="Resultado" valor={f.estado} alCambiar={(v) => filtrar('estado', v)} opciones={ESTADOS_LOG} todos="Todos los resultados" />
+            <Filtro etiqueta="Resultado" valor={f.estado} alCambiar={(v) => filtrar('estado', v)} opciones={FILTRO_RESULTADO_LOG} todos="Todos los resultados" />
             <Filtro etiqueta="Operación" valor={f.operacion} alCambiar={(v) => filtrar('operacion', v)} opciones={OPERACIONES_DGII} todos="Todas las operaciones" />
             <Periodo desde={f.desde} hasta={f.hasta} alCambiar={(desde, hasta) => cambiar({ desde, hasta })} />
             {hayFiltros && <Boton variante="suave" icono={X} onClick={() => setQ({}, { replace: true })}>Quitar filtros</Boton>}
@@ -128,6 +128,7 @@ function Ficha({ log: l, empresa, alCerrar }: { log: LogDgii; empresa: string; a
           texto={`La empresa recupera el comprobante que gastó ${l.comprobante_encf ?? 'este envío'}. Solo se puede una vez. Explica el motivo, con al menos 10 caracteres.`}
           motivo="Motivo"
           minimo={10}
+          maximo={500}
           boton="Reponer"
           cargando={reponiendo.isPending}
           alConfirmar={(m) => reponiendo.mutate(m)}

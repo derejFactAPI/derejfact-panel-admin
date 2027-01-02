@@ -360,6 +360,31 @@ POST /api/v1/api-keys/
 → 201 {..., "prefix": "131793916", "token": "131793916_..."}
 ```
 
+El ejemplo muestra solo algunos permisos. El panel debe ofrecer los 15 como casillas; no hay ruta que los liste.
+
+| Valor | Etiqueta |
+|---|---|
+| `comprobantes:crear` | Crear comprobantes |
+| `comprobantes:consultar` | Consultar comprobantes |
+| `comprobantes:modificar` | Modificar comprobantes en borrador |
+| `comprobantes:eliminar` | Eliminar comprobantes |
+| `comprobantes:anular` | Anular comprobantes |
+| `comprobantes:emitir` | Emitir comprobantes |
+| `comprobantes:reintentar` | Reintentar envíos a DGII |
+| `comprobantes:consultar-dgii` | Consultar estado en DGII |
+| `secuenciales:consultar` | Consultar secuenciales |
+| `empresa:onboarding` | Onboarding de secuencias |
+| `empresa:certificado` | Cargar certificado digital |
+| `webhooks:consultar` | Consultar webhooks |
+| `webhooks:gestionar` | Gestionar webhooks |
+| `recepcion:consultar` | Consultar e-CF recibidos |
+| `recepcion:responder` | Aprobar o rechazar e-CF recibidos |
+
+Las rutas que abre cada uno están en [Scopes de la API Key](#scopes-de-la-api-key).
+
+- `PATCH api-keys/{id}/` con `scopes` reemplaza la lista completa: envía todos los que deba conservar.
+- `comprobantes:anular` no tiene ruta.
+
 | Método y ruta | Cuerpo |
 |---|---|
 | `POST api-keys/{id}/revocar/` | `{"motivo": "..."}` |

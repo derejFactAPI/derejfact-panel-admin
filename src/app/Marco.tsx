@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, ChartColumn, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users, Webhook, Inbox, MessageSquareReply, TriangleAlert,
+  BadgeDollarSign, ChartColumn, BookOpen, Building2, ChevronsUpDown, CircleUser, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users, Webhook, Inbox, MessageSquareReply, TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
@@ -38,7 +38,6 @@ const MENU: { titulo?: string; enlaces: [string, string, LucideIcon][] }[] = [
       ['/comprobantes', 'Comprobantes', FileText],
       ['/secuenciales', 'Secuenciales', Hash],
       ['/logs-dgii', 'Logs DGII', ScrollText],
-      ['/compradores', 'Compradores', Contact],
       ['/catalogos', 'Catálogos DGII', BookOpen],
     ],
   },
