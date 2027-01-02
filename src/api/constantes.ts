@@ -114,6 +114,9 @@ export const OPERACIONES_DGII: Opcion[] = [
   { valor: 'CONSULTA_ESTADO', texto: 'Consulta de resultado' },
   { valor: 'OBTENER_SEMILLA', texto: 'Pedir semilla' },
   { valor: 'AUTENTICACION', texto: 'Autenticación' },
+  { valor: 'APROBACION_COMERCIAL', texto: 'Aprobación comercial' },
+  { valor: 'ENTREGA_COMPRADOR', texto: 'Entrega al comprador' },
+  { valor: 'ANULACION', texto: 'Anulación' },
 ]
 export const ESTADOS_LOG: Opcion[] = [
   { valor: 'RECHAZADO', texto: 'Rechazado', tono: 'mal' },
@@ -183,3 +186,6 @@ export const EVENTOS_WEBHOOK: Opcion[] = [
   { valor: 'aprobacion_comercial.no_enviada', texto: 'Respuesta sin enviar' },
   { valor: 'certificado.requerido', texto: 'Falta un certificado para recibir' },
 ]
+
+/** «Enviado» lo deduce el panel (`resultadoLog`): la API no lo guarda, así que no se puede filtrar por él. */
+export const FILTRO_RESULTADO_LOG = ESTADOS_LOG.filter((o) => o.valor !== 'ENVIADO')

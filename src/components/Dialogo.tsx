@@ -68,11 +68,13 @@ interface ConfirmarProps {
   motivo?: string
   /** Largo mínimo del motivo, cuando la API exige uno. */
   minimo?: number
+  /** Largo máximo del motivo. */
+  maximo?: number
   alConfirmar: (motivo: string) => void
   alCerrar: () => void
 }
 
-export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, minimo = 1, alConfirmar, alCerrar }: ConfirmarProps) {
+export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, minimo = 1, maximo = 255, alConfirmar, alCerrar }: ConfirmarProps) {
   const [valor, setValor] = useState('')
   return (
     <AlertDialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
@@ -91,7 +93,7 @@ export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, min
           {motivo && (
             <Field>
               <FieldLabel htmlFor="motivo">{motivo}</FieldLabel>
-              <Input id="motivo" value={valor} maxLength={255} onChange={(e) => setValor(e.target.value)} />
+              <Input id="motivo" value={valor} maxLength={maximo} onChange={(e) => setValor(e.target.value)} />
             </Field>
           )}
           <AlertDialogFooter>
