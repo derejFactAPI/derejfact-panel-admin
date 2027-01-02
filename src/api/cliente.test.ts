@@ -39,6 +39,22 @@ describe('sesión', () => {
     expect(tokens.acceso()).toBeNull()
   })
 
+  it('guarda el refresh nuevo: el anterior queda anulado', async () => {
+    red.mockImplementation(async (url, init) => {
+      if (url.includes('refresh')) return respuesta({ access: 'nuevo', refresh: 'refresco-nuevo' })
+      return token(init) === 'Bearer nuevo' ? respuesta({}) : respuesta({}, 401)
+    })
+    await api.get('/a/')
+    expect(tokens.refresco()).toBe('refresco-nuevo')
+  })
+
+  it('no intenta renovar una sesión que la API ya cerró', async () => {
+    red.mockImplementation(async () => respuesta({ detail: 'Tu sesión ya no es válida.', code: 'sesion_cerrada' }, 401))
+    await expect(api.get('/a/')).rejects.toMatchObject({ message: 'Tu sesión ya no es válida.' })
+    expect(red).toHaveBeenCalledOnce()
+    expect(caducar).toHaveBeenCalledOnce()
+  })
+
   it('un fallo del servidor al renovar no cierra la sesión', async () => {
     red.mockImplementation(async (url) => (url.includes('refresh') ? respuesta({}, 503) : respuesta({}, 401)))
     await expect(api.get('/a/')).rejects.toMatchObject({ estado: 503 })
@@ -55,5 +71,7 @@ describe('listas y errores', () => {
     expect(await api.todos('/empresas/')).toEqual([1, 1, 2, 2, 3])
   })
   it('separa los errores por campo', () => expect(leerError(400, { rnc: ['Ya existe.'] })).toMatchObject({ message: 'Ya existe.', campos: { rnc: 'Ya existe.' } }))
+  it('entiende los errores con «detalle» y su código', () => expect(leerError(409, { codigo: 'plazo_vencido', detalle: 'Pasó el plazo.' })).toMatchObject({ message: 'Pasó el plazo.', codigo: 'plazo_vencido' }))
+  it('un campo llamado «codigo» sigue siendo un error de campo', () => expect(leerError(400, { codigo: ['Ya existe.'] })).toMatchObject({ campos: { codigo: 'Ya existe.' } }))
   it('no enseña HTML de un error 500', () => expect(leerError(500, null).message).toBe('La API tuvo un error interno.'))
 })

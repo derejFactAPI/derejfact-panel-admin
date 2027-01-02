@@ -1,16 +1,16 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronDown, Eye, X } from 'lucide-react'
+import { ChevronDown, Eye, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '@/api/cliente'
 import { ESTADOS_LOG, OPERACIONES_DGII, resultadoLog, textoDe } from '@/api/constantes'
-import { useEmpresas, useNombres } from '@/api/consultas'
+import { useCambio, useEmpresas, useNombres } from '@/api/consultas'
 import type { LogDgii, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
 import { Boton, BotonIcono, Dato, Encabezado, Estado, Nota, SiNo } from '@/components/basicos'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Dialogo } from '@/components/Dialogo'
+import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Periodo } from '@/components/Fechas'
 import { Filtro, Paginas, Tabla, type Columna } from '@/components/Tabla'
 import { bordeDelDia, fechaHora, numero } from '@/lib/formato'
@@ -101,6 +101,13 @@ export default function LogsDgii() {
 function Ficha({ log: l, empresa, alCerrar }: { log: LogDgii; empresa: string; alCerrar: () => void }) {
   // La DGII puede dar varios motivos: el primero también llega en `mensaje_dgii`.
   const mensajes = (l.respuesta_raw?.mensajes ?? []).filter((m) => m.valor)
+  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
+  const [reponer, setReponer] = useState(false)
+  const reponiendo = useCambio((motivo: string) => api.post('/paquetes/reponer/', { comprobante: l.comprobante, motivo }), {
+    rutas: ['/paquetes/'],
+    exito: 'Cuota repuesta',
+    alTerminar: () => setReponer(false),
+  })
   return (
     <Dialogo tipo="lateral" titulo={l.comprobante_encf || textoDe(OPERACIONES_DGII, l.tipo_operacion)} texto={empresa} alCerrar={alCerrar}>
       {(mensajes.length > 0 || motivo(l)) && (
@@ -111,6 +118,21 @@ function Ficha({ log: l, empresa, alCerrar }: { log: LogDgii; empresa: string; a
             ) : <p className="break-words">{motivo(l)}</p>}
           </Nota>
         </div>
+      )}
+      {superadmin && l.comprobante && l.estado_respuesta === 'RECHAZADO' && (
+        <div className="mb-5"><Boton variante="borde" icono={RotateCcw} onClick={() => setReponer(true)}>Reponer cuota</Boton></div>
+      )}
+      {reponer && (
+        <Confirmar
+          titulo="Reponer cuota"
+          texto={`La empresa recupera el comprobante que gastó ${l.comprobante_encf ?? 'este envío'}. Solo se puede una vez. Explica el motivo, con al menos 10 caracteres.`}
+          motivo="Motivo"
+          minimo={10}
+          boton="Reponer"
+          cargando={reponiendo.isPending}
+          alConfirmar={(m) => reponiendo.mutate(m)}
+          alCerrar={() => setReponer(false)}
+        />
       )}
       <dl>
         <Dato nombre="Resultado"><Resultado log={l} /></Dato>

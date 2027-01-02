@@ -45,7 +45,8 @@ Las cuentas de empresa **no** tienen Planes, Usuarios ni Compradores (los compra
 
 Su referencia es `docs/integracion.md`; el código está en el repositorio hermano `../derejfactAPI` (Django), que es solo de consulta.
 
-- `GET /comprobantes/` solo admite API Key. No pongas una en el navegador; el panel cuenta los comprobantes a partir de `/dgii/logs/`.
+- `GET /comprobantes/` solo admite API Key (menos `atascados/`, `{id}/xml/` y `{id}/reenviar/`, que aceptan al administrador de empresa). No pongas una en el navegador; el panel cuenta los comprobantes a partir de `/dgii/logs/`.
 - `GET /clientes/` devuelve la lista vacía al superadmin.
-- Solo se emiten los tipos 31, 32 y 34 (`TIPOS_ADMITIDOS` en `api/constantes.ts`).
-- El certificado digital no se puede cargar con la API Key del punto de venta.
+- Solo se emiten los tipos 31, 32, 33, 34 y 41 (`TIPOS_ADMITIDOS` en `api/constantes.ts`).
+- `ecf-recibidos/`, `aprobaciones-recibidas/` y `atascados/` responden 403 al superadmin.
+- Si el titular del certificado no coincide, la API responde `titular_sin_confirmar`: `confirmar_titular` solo se envía tras un sí de la persona.

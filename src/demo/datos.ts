@@ -83,7 +83,19 @@ export function crearDatos() {
   })
   const webhooks: Fila[] = [0, 1, 3].map((i, k) => ({ id: uuid(), empresa: empresas[i]!.id, nombre: 'Avisos al punto de venta', url: 'https://example.com/avisos', eventos: ['comprobante.aceptado'], estado: k === 1 ? 'FALLANDO' : 'ACTIVO', activo: true, ultimo_intento_at: hace(k), ultimo_http_status: k === 1 ? 500 : 200 }))
   const entregas: Fila[] = webhooks.flatMap((w, k) => Array.from({ length: 6 }, (_, i) => ({ id: uuid(), webhook: w.id, evento: 'comprobante.aceptado', estado: k === 1 && i < 2 ? 'FALLIDO' : 'ENTREGADO', intentos: 1, creado_at: hace(i) })))
+  // De proveedores inventados a las primeras empresas.
+  const recibidos: Fila[] = ['sin_responder', 'sin_responder', 'enviada', 'no_admite', 'vencida', 'sin_responder'].map((respuesta, i) => ({
+    id: uuid(), empresa: empresas[i % 2]!.id, encf: `E31${String(900 + i).padStart(10, '0')}`, tipo_ecf: 31, rnc_emisor: `13100000${i + 1}`, razon_social_emisor: `Proveedor de Ejemplo ${i + 1}`, fecha_emision: dia(i * 6 + 1), monto_total: (1180 * (i + 2)).toFixed(2), recibido_at: hace(i * 6), firmante_verificado: i % 3 === 2, fecha_limite: respuesta === 'no_admite' ? null : dia(-14 + i * 3), respuesta,
+  }))
+  const aprobaciones: Fila[] = comprobantes.filter((c) => c.tipo_ecf === 31).slice(0, 8).map((c, i) => ({
+    id: uuid(), empresa: c.empresa, comprobante_id: c.id, encf: c.encf, estado: i % 3 === 1 ? 'rechazado' : 'aceptado', motivo: i % 3 === 1 ? 'El precio no es el acordado (ejemplo).' : '', rnc_comprador: c.rnc_comprador, fecha_hora_aprobacion: hace(i), recibida_at: hace(i), firmante_verificado: false, contradictoria: false,
+  }))
+  const atascados: Fila[] = comprobantes.filter((c) => c.tipo_ecf === 31).slice(0, 5).map((c, i) => ({ ...c, id: uuid(), estado_dgii: i % 2 ? 'NO_ENCONTRADO' : 'INCIERTO' }))
   return {
+    'ecf-recibidos': recibidos,
+    'aprobaciones-recibidas': aprobaciones,
+    'comprobantes/atascados': atascados,
+    respuestas: [] as Fila[],
     webhooks,
     'webhook-entregas': entregas,
     empresas, planes, suscripciones, paquetes, usuarios, pagos, secuenciales, clientes, comprobantes,

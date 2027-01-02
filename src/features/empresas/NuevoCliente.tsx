@@ -11,7 +11,7 @@ import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Encabezado, Nota } from '@/components/basicos'
 import { Clave } from '@/components/Clave'
 import { Formulario, Texto, useFormulario } from '@/components/Formulario'
-import { clave, correo, correoOpcional, opcional, requerido, rnc } from '@/lib/validar'
+import { clave, correo, correoOpcional, opcional, requerido, rnc, telefonoEmpresa } from '@/lib/validar'
 
 const BORRADOR = 'df_nuevo_cliente'
 const PASOS = ['Datos de la empresa', 'Administrador', 'Listo']
@@ -24,9 +24,10 @@ const esquemaEmpresa = (yaRegistrada: (rnc: string) => string | undefined) =>
     nombre_comercial: opcional(),
     direccion: requerido('La DGII exige la dirección en cada factura.', 100),
     correo: correoOpcional(80),
+    telefono: telefonoEmpresa,
   })
 type DatosEmpresa = z.infer<ReturnType<typeof esquemaEmpresa>>
-const VACIA: DatosEmpresa = { rnc: '', razon_social: '', nombre_comercial: '', direccion: '', correo: '' }
+const VACIA: DatosEmpresa = { rnc: '', razon_social: '', nombre_comercial: '', direccion: '', correo: '', telefono: '' }
 
 const esquemaAdmin = (yaRegistrado: (correo: string) => string | undefined) => z.object({ nombre: requerido(undefined, 100), apellido: requerido(undefined, 100), email: correo(yaRegistrado), password: clave })
 
@@ -84,7 +85,8 @@ export default function NuevoCliente() {
 function PasoEmpresa({ inicial, alEscribir, alCrear }: { inicial: DatosEmpresa; alEscribir: (d: DatosEmpresa) => void; alCrear: (e: { id: string; razon_social: string }) => void }) {
   const cache = useQueryClient()
   const empresas = useEmpresas()
-  const form = useFormulario({ esquema: esquemaEmpresa((rnc) => empresas.data?.find((e) => e.rnc === rnc)?.razon_social), inicial })
+  // El borrador guardado puede ser de antes de que existiera algún campo.
+  const form = useFormulario({ esquema: esquemaEmpresa((rnc) => empresas.data?.find((e) => e.rnc === rnc)?.razon_social), inicial: { ...VACIA, ...inicial } })
   const { watch } = form
   useEffect(() => {
     const s = watch((v) => alEscribir({ ...VACIA, ...v }))
@@ -110,7 +112,8 @@ function PasoEmpresa({ inicial, alEscribir, alCrear }: { inicial: DatosEmpresa; 
       <Texto nombre="rnc" etiqueta="RNC o cédula" formato="documento" ayuda="9 u 11 dígitos. Los guiones se ponen solos." />
       <Texto nombre="nombre_comercial" etiqueta="Nombre comercial" opcional ayuda="Si se conoce por otro nombre." />
       <Texto nombre="direccion" etiqueta="Dirección" ancho ayuda="Se imprime en las facturas. Máximo 100 caracteres." />
-      <Texto nombre="correo" etiqueta="Correo de la empresa" type="email" opcional ancho ayuda="Sale en sus facturas." />
+      <Texto nombre="correo" etiqueta="Correo de la empresa" type="email" opcional ayuda="Sale en sus facturas." />
+      <Texto nombre="telefono" etiqueta="Teléfono" formato="telefono" opcional />
     </Formulario>
   )
 }

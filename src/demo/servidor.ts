@@ -25,7 +25,8 @@ export function activarDemo() {
     const u = yo()
     if (u.rol === 'SUPERADMIN') return filas
     if (ruta === 'empresas') return filas.filter((f) => f.id === u.empresa)
-    return ['usuarios', 'suscripciones', 'paquetes', 'secuenciales', 'clientes', 'dgii/logs'].includes(ruta) ? filas.filter((f) => f.empresa === u.empresa) : filas
+    if (ruta === 'pagos' || ruta === 'pagos/historial') return filas.filter((f) => f.empresa === u.empresa)
+    return ['usuarios', 'suscripciones', 'paquetes', 'secuenciales', 'clientes', 'dgii/logs', 'ecf-recibidos', 'aprobaciones-recibidas', 'comprobantes/atascados'].includes(ruta) ? filas.filter((f) => f.empresa === u.empresa) : filas
   }
 
   function atender(metodo: string, ruta: string, q: URLSearchParams, cuerpo: Fila): Response {
@@ -33,10 +34,10 @@ export function activarDemo() {
       sessionStorage.setItem('df_demo', String(cuerpo.email))
       return responder({ access: 'demo', refresh: 'demo' })
     }
-    if (ruta.startsWith('auth/')) return responder({ detail: 'Hecho.', access: 'demo' })
+    if (ruta.startsWith('auth/')) return responder({ detail: 'Hecho.', access: 'demo', refresh: 'demo' })
     if (ruta === 'health') return responder({ status: 'healthy' })
     if (ruta === 'usuarios/me') return responder(metodo === 'PATCH' ? Object.assign(yo(), cuerpo) : yo())
-    if (ruta === 'usuarios/me/change-password') return responder({ status: 'Contraseña actualizada exitosamente' })
+    if (ruta === 'usuarios/me/change-password') return responder({ status: 'Contraseña actualizada exitosamente', access: 'demo', refresh: 'demo' })
     if (ruta === 'secuencias') {
       const s = (cuerpo.secuencias as Fila[])[0]!
       const [tipo, desde, hasta] = [Number(String(s.desde).slice(1, 3)), Number(String(s.desde).slice(3)), Number(String(s.hasta).slice(3))]
@@ -45,9 +46,18 @@ export function activarDemo() {
       datos.secuenciales!.unshift({ id: uuid(), empresa, tipo_ecf: tipo, minimo_asignado: desde, maximo_asignado: hasta, ultimo_numero: desde - 1, fecha_vencimiento_secuencia: s.fecha_vencimiento_secuencia, bloqueado: false, casi_agotado: false, proximo_encf: s.desde })
       return responder({ secuencias: [s] }, 201)
     }
+    if (ruta === 'comprobantes/atascados') return listar(ruta, q)
+    if (ruta === 'paquetes/reponer') return responder({ id: uuid(), ...cuerpo }, 201)
     if (datos[ruta]) return metodo === 'GET' ? listar(ruta, q) : crear(ruta, cuerpo)
 
     const [lista = '', id = '', accion, formato = ''] = ruta.split('/')
+    if (lista === 'comprobantes' && (accion === 'xml' || accion === 'reenviar')) {
+      if (accion === 'xml') return xml()
+      const atascados = datos['comprobantes/atascados']!
+      const i = atascados.findIndex((c) => c.id === id)
+      if (i >= 0) atascados.splice(i, 1)
+      return responder({ id, resultado: 'reenviado', detail: 'Reenviado. Se está consultando el resultado.' }, 202)
+    }
     const clave = CLAVES[lista] ?? 'id'
     const filas = datos[lista]
     const fila = filas?.find((f) => String(f[clave]) === decodeURIComponent(id))
@@ -62,10 +72,14 @@ export function activarDemo() {
     return responder(Object.assign(fila, completar(lista, { ...fila, ...cuerpo })))
   }
 
+  const xml = () => new Response('<?xml version="1.0"?><Demostracion/>', { headers: { 'Content-Type': 'application/xml' } })
+
   function listar(ruta: string, q: URLSearchParams): Response {
     let filas = propias(ruta, datos[ruta]!)
     if (ruta === 'webhook-entregas') filas = filas.filter((e) => e.webhook === q.get('webhook'))
     if (ruta === 'pagos') filas = filas.filter((p) => p.estado === (q.get('estado') ?? 'PENDIENTE'))
+    if (ruta === 'ecf-recibidos') filas = filas.filter((e) => (!q.get('respuesta') || e.respuesta === q.get('respuesta')) && (!q.get('tipo_ecf') || String(e.tipo_ecf) === q.get('tipo_ecf')))
+    if (ruta === 'aprobaciones-recibidas') filas = filas.filter((a) => !q.get('estado') || a.estado === q.get('estado'))
     if (ruta === 'webhooks' && q.get('empresa')) filas = filas.filter((w) => w.empresa === q.get('empresa'))
     if (ruta === 'dgii/logs') {
       const [desde, hasta] = [q.get('fecha_desde'), q.get('fecha_hasta')]
@@ -108,6 +122,7 @@ export function activarDemo() {
     datos[ruta]!.unshift(fila)
     // Igual que la API real: el alta de empresa no devuelve su id.
     if (ruta === 'empresas') return responder(cuerpo, 201)
+    if (ruta === 'webhooks') return responder({ ...fila, secret: 'secreto-de-demostracion-sin-valor' }, 201)
     return responder(ruta === 'api-keys' ? { ...fila, token: `${String(fila.prefix)}.clave-de-demostracion-sin-valor` } : fila, 201)
   }
 
@@ -116,6 +131,14 @@ export function activarDemo() {
     switch (accion) {
       case 'certificado':
         return responder(Object.assign(fila, { certificado_vence_at: new Date(Date.now() + 365 * 86_400_000).toISOString(), certificado_vence_pronto: false, estado: fila.estado === 'PENDIENTE_CERTIFICADO' ? 'ACTIVA' : fila.estado }))
+      case 'responder':
+        datos.respuestas!.push({ id: fila.id, estado: cuerpo.estado, motivo: cuerpo.motivo ?? '', respondida_at: ahora, dgii: 'pendiente', emisor: 'pendiente' })
+        return responder(Object.assign(fila, { respuesta: 'en_envio' }), 202)
+      case 'respuesta':
+        return formato ? (formato === 'xml' ? xml() : responder(fila, 202)) : responder(buscar('respuestas', fila.id) ?? { estado: 'aceptado', motivo: '', respondida_at: fila.recibido_at, dgii: 'enviada', emisor: 'enviada' })
+      case 'xml':
+      case 'acuse':
+        return xml()
       case 'preview':
         return fila.bloqueado ? responder({ detail: 'La secuencia está bloqueada.' }, 409) : responder({ proximo_encf: fila.proximo_encf })
       case 'bloquear':

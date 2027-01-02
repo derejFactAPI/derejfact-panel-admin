@@ -1,6 +1,7 @@
 import { CircleCheck, CircleX, FileDown, Plus, Receipt } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useSesion } from '@/app/sesion'
 import { api } from '@/api/cliente'
 import { ESTADOS_PAGO, METODOS_PAGO, textoDe } from '@/api/constantes'
 import { useCambio, useHistorial } from '@/api/consultas'
@@ -26,6 +27,8 @@ const COLUMNAS: Columna<Pago>[] = [
 ]
 
 export default function Pagos() {
+  /** La empresa solo consulta: registrar, confirmar y rechazar es del superadministrador. */
+  const superadmin = useSesion().usuario?.rol === 'SUPERADMIN'
   const [q, setQ] = useSearchParams()
   const pestana = q.get('ver') ?? 'PENDIENTE'
   const [empresa, setEmpresa] = useState('')
@@ -61,12 +64,13 @@ export default function Pagos() {
   }, [pagos.data])
   const lista = pagos.porEstado[pestana] ?? pagos
   const pendientes = pagos.porEstado.PENDIENTE?.data?.length
-  const filtro = <Filtro etiqueta="Empresa" valor={empresa} alCambiar={setEmpresa} opciones={empresas} todos="Todas las empresas" />
+  const filtro = superadmin && <Filtro etiqueta="Empresa" valor={empresa} alCambiar={setEmpresa} opciones={empresas} todos="Todas las empresas" />
+  const sinEmpresa = <T,>(columnas: Columna<T>[]) => (superadmin ? columnas : columnas.filter((c) => c.titulo !== 'Empresa'))
 
   return (
     <>
-      <Encabezado titulo="Pagos" texto="Al confirmar un pago, la empresa recibe otro paquete de su plan y se renueva.">
-        <Boton icono={Plus} onClick={() => setNuevo(true)}>Registrar pago</Boton>
+      <Encabezado titulo={superadmin ? 'Pagos' : 'Pagos y recibos'} texto={superadmin ? 'Al confirmar un pago, la empresa recibe otro paquete de su plan y se renueva.' : 'Tus pagos y sus recibos. El recibo se puede descargar cuando el pago está confirmado.'}>
+        {superadmin && <Boton icono={Plus} onClick={() => setNuevo(true)}>Registrar pago</Boton>}
       </Encabezado>
       <Pestanas
         valor={pestana}
@@ -83,7 +87,7 @@ export default function Pagos() {
         <Tabla
           key="historial"
           consulta={{ ...historial, data: historial.data?.filter((h) => !empresa || h.empresa === empresa) }}
-          columnas={columnasHistorial}
+          columnas={sinEmpresa(columnasHistorial)}
           clave={(h) => h.id}
           buscar={(h) => `${h.empresa_nombre} ${h.empresa_rnc} ${h.plan_nombre} ${periodo(h.periodo_mes, h.periodo_ano)}`}
           pista="Buscar por empresa, RNC, plan o mes"
@@ -95,7 +99,7 @@ export default function Pagos() {
         <Tabla
           key={pestana}
           consulta={{ isPending: lista.isPending, error: lista.error, refetch: lista.refetch, data: lista.data?.filter((p) => !empresa || p.empresa === empresa) } as never}
-          columnas={COLUMNAS}
+          columnas={sinEmpresa(COLUMNAS)}
           clave={(p) => p.id}
           buscar={(p) => `${p.empresa_nombre} ${p.plan_nombre} ${p.referencia ?? ''} ${p.monto}`}
           pista="Buscar por empresa, plan o referencia"
@@ -103,13 +107,14 @@ export default function Pagos() {
           vacio={pestana === 'PENDIENTE' ? 'No hay pagos por confirmar.' : 'No hay pagos con este filtro.'}
           acciones={(p) => (
             <>
-              {p.estado === 'PENDIENTE' && (
+              {superadmin && p.estado === 'PENDIENTE' && (
                 <>
                   <Boton variante="suave" icono={CircleCheck} aria-label={`Confirmar el pago de ${p.empresa_nombre}`} className="px-2" onClick={() => setConfirmar(p)}>Confirmar</Boton>
                   <BotonIcono etiqueta={`Rechazar el pago de ${p.empresa_nombre}`} icono={CircleX} peligro onClick={() => setRechazar(p)} />
                 </>
               )}
-              {botonesPdf(p.id, p.empresa_nombre)}
+              {/* A la empresa la API solo le da el recibo de lo confirmado. */}
+              {(superadmin || p.estado === 'CONFIRMADO') && botonesPdf(p.id, p.empresa_nombre)}
             </>
           )}
         />
