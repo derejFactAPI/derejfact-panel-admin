@@ -46,3 +46,18 @@ export async function montar(correo: string, ruta: string) {
 }
 
 export const pulsar = (el: Element) => act(async () => (el as HTMLElement).click())
+
+/** Abre el menú de tres puntos de una fila (sin fila, el primero) y devuelve sus opciones. */
+export async function abrirMenu(fila?: Element) {
+  const boton = await hasta(() => (fila ?? document).querySelector('[aria-label="Acciones"]'))
+  // Radix abre el menú al bajar el puntero o con el teclado, no con `click`.
+  await act(async () => void boton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+  await hasta(() => document.querySelector('[role="menuitem"]'))
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+}
+
+export async function elegir(texto: string, fila?: Element) {
+  const opcion = (await abrirMenu(fila)).find((o) => o.textContent === texto)
+  if (!opcion) throw new Error(`El menú no tiene «${texto}»`)
+  await pulsar(opcion)
+}

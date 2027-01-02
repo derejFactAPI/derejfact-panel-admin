@@ -5,7 +5,7 @@ import { api } from '@/api/cliente'
 import { ESTADOS_EMPRESA } from '@/api/constantes'
 import { useCambio, useEmpresas, useNombres, usePaquetes, useSuscripciones } from '@/api/consultas'
 import type { Empresa } from '@/api/tipos'
-import { Boton, BotonIcono, Encabezado, Estado } from '@/components/basicos'
+import { Boton, Encabezado, Estado } from '@/components/basicos'
 import { Confirmar } from '@/components/Dialogo'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { numero } from '@/lib/formato'
@@ -64,12 +64,10 @@ export default function Empresas() {
         filtros={<Filtro etiqueta="Estado" valor={estado} alCambiar={setEstado} opciones={ESTADOS_EMPRESA} todos="Todos los estados" />}
         alAbrir={(e) => setQ({ ver: e.id })}
         vacio="No hay empresas con este filtro."
-        acciones={(e) => (
-          <>
-            <BotonIcono etiqueta={`Editar ${e.razon_social}`} icono={Pencil} onClick={() => setEditar(e)} />
-            <BotonIcono etiqueta={`Dar de baja ${e.razon_social}`} icono={ArchiveX} peligro onClick={() => setBaja(e)} />
-          </>
-        )}
+        acciones={(e) => [
+          { texto: 'Editar', icono: Pencil, alElegir: () => setEditar(e) },
+          { texto: 'Dar de baja', icono: ArchiveX, peligro: true, alElegir: () => setBaja(e) },
+        ]}
       />
       {abierta && !editar && <FichaEmpresa empresa={abierta} alEditar={() => setEditar(abierta)} alCerrar={() => setQ({}, { replace: true })} />}
       {editar && <FormEmpresa empresa={editar} alCerrar={() => setEditar(null)} />}

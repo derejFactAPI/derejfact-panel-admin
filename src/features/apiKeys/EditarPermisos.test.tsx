@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { hasta, montar, pulsar } from '@/pruebas/montar'
+import { abrirMenu, elegir, hasta, montar, pulsar } from '@/pruebas/montar'
 
 let cerrar = () => {}
 afterEach(() => cerrar())
@@ -10,7 +10,7 @@ const casilla = (texto: string) => [...document.querySelectorAll('[role="dialog"
 it('cambia los permisos de una clave ya creada enviando todos los marcados', async () => {
   cerrar = await montar('demo@derejfact.com', '/api-keys')
   const espia = vi.spyOn(window, 'fetch')
-  await pulsar(await hasta(() => document.querySelector('[aria-label^="Cambiar permisos de"]')))
+  await elegir('Cambiar permisos')
   // Llega marcado lo que ya tenía.
   const nuevo = await hasta(() => casilla('Consultar e-CF recibidos'))
   expect(casilla('Crear comprobantes')?.getAttribute('aria-checked')).toBe('true')
@@ -26,5 +26,6 @@ it('cambia los permisos de una clave ya creada enviando todos los marcados', asy
 it('no deja cambiar los de una clave revocada', async () => {
   cerrar = await montar('demo@derejfact.com', '/api-keys')
   const revocada = await hasta(() => [...document.querySelectorAll('tbody tr')].find((f) => f.textContent?.includes('Revocada')))
-  expect(revocada.querySelector<HTMLButtonElement>('[aria-label^="Cambiar permisos de"]')?.disabled).toBe(true)
+  const opcion = (await abrirMenu(revocada)).find((o) => o.textContent === 'Cambiar permisos')
+  expect(opcion?.getAttribute('aria-disabled')).toBe('true')
 }, 20_000)

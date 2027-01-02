@@ -5,7 +5,7 @@ import { api } from '@/api/cliente'
 import { EVENTOS_WEBHOOK, textoDe } from '@/api/constantes'
 import { useCambio, useEmpresas, useLista, useNombres } from '@/api/consultas'
 import type { Webhook, WebhookEntrega } from '@/api/tipos'
-import { Boton, BotonIcono, Encabezado, Etiqueta, Nota, SiNo } from '@/components/basicos'
+import { Boton, Encabezado, Etiqueta, Nota, SiNo } from '@/components/basicos'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Casilla, Formulario, Grupo, Lista, Texto, useFormulario } from '@/components/Formulario'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
@@ -50,13 +50,11 @@ export default function Webhooks() {
         pista="Buscar por empresa, nombre o dirección"
         filtros={<Filtro etiqueta="Empresa" valor={empresa} alCambiar={setEmpresa} opciones={(empresas.data ?? []).map((e) => ({ valor: e.id, texto: `${e.razon_social} · ${documento(e.rnc)}` }))} todos="Todas las empresas" />}
         vacio="No hay webhooks con este filtro."
-        acciones={(w) => (
-          <>
-            <BotonIcono etiqueta={`Ver los envíos de ${w.nombre}`} icono={History} onClick={() => setEntregas(w)} />
-            <BotonIcono etiqueta={`Editar ${w.nombre}`} icono={Pencil} onClick={() => setEditar(w)} />
-            <BotonIcono etiqueta={`Borrar ${w.nombre}`} icono={Trash2} peligro onClick={() => setBorrar(w)} />
-          </>
-        )}
+        acciones={(w) => [
+          { texto: 'Ver envíos', icono: History, alElegir: () => setEntregas(w) },
+          { texto: 'Editar', icono: Pencil, alElegir: () => setEditar(w) },
+          { texto: 'Borrar', icono: Trash2, peligro: true, alElegir: () => setBorrar(w) },
+        ]}
       />
       {editar && <FormWebhook webhook={editar === 'nuevo' ? undefined : editar} alCrear={setCreado} alCerrar={() => setEditar(null)} />}
       {entregas && <Entregas webhook={entregas} alCerrar={() => setEntregas(null)} />}

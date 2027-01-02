@@ -5,7 +5,7 @@ import { ESTADOS_DGII, TIPOS_ECF, textoDe } from '@/api/constantes'
 import { useCambio, useLista } from '@/api/consultas'
 import type { Comprobante } from '@/api/tipos'
 import { avisar } from '@/components/Avisos'
-import { Boton, BotonIcono, Encabezado, Estado } from '@/components/basicos'
+import { Encabezado, Estado } from '@/components/basicos'
 import { Confirmar } from '@/components/Dialogo'
 import { Tabla, type Columna } from '@/components/Tabla'
 import { dinero, fecha } from '@/lib/formato'
@@ -57,12 +57,10 @@ export default function Atascados() {
         buscar={(c) => `${c.encf} ${c.razon_social_comprador} ${c.rnc_comprador}`}
         pista="Buscar por e-NCF, comprador o RNC"
         vacio="No tienes comprobantes atascados."
-        acciones={(c) => (
-          <>
-            <Boton variante="suave" icono={Send} aria-label={`Reenviar ${c.encf}`} className="px-2" onClick={() => setReenviar({ c, fueraDePlazo: false })}>Reenviar</Boton>
-            <BotonIcono etiqueta={`Descargar el XML de ${c.encf}`} icono={Download} onClick={() => xml.mutate(c)} />
-          </>
-        )}
+        acciones={(c) => [
+          { texto: 'Reenviar', icono: Send, alElegir: () => setReenviar({ c, fueraDePlazo: false }) },
+          { texto: 'Descargar XML', icono: Download, alElegir: () => xml.mutate(c) },
+        ]}
       />
       {reenviar && (
         <Confirmar
