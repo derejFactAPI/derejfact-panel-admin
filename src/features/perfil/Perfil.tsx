@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { api } from '@/api/cliente'
+import { api, tokens } from '@/api/cliente'
 import { ROLES, textoDe } from '@/api/constantes'
 import { useCambio } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
@@ -52,7 +52,12 @@ const esquemaClave = z
 
 function FormClave() {
   const form = useFormulario({ esquema: esquemaClave, inicial: VACIO })
-  const guardar = useCambio((d: object) => api.post('/usuarios/me/change-password/', d), { rutas: [], exito: 'Contraseña cambiada', alTerminar: () => form.reset(VACIO), silenciarError: true })
+  // Los tokens anteriores dejan de servir al cambiar la contraseña: se guardan los nuevos antes de pedir nada más.
+  const cambiar = async (d: object) => {
+    const t = await api.post<{ access?: string; refresh?: string }>('/usuarios/me/change-password/', d)
+    if (t.access) tokens.guardar(t.access, t.refresh)
+  }
+  const guardar = useCambio(cambiar, { rutas: [], exito: 'Contraseña cambiada', alTerminar: () => form.reset(VACIO), silenciarError: true })
   return (
     <Formulario form={form} boton="Cambiar contraseña" alEnviar={({ repetida: _, ...v }) => guardar.mutateAsync(v)}>
       <Texto nombre="password_actual" etiqueta="Contraseña actual" type="password" autoComplete="current-password" ancho />

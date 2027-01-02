@@ -39,6 +39,7 @@ export const ESTADOS_PAQUETE: Opcion[] = [
 export const ORIGENES_PAQUETE: Opcion[] = [
   { valor: 'SUSCRIPCION', texto: 'Su plan' },
   { valor: 'COMPRA_ADICIONAL', texto: 'Extra' },
+  { valor: 'REPOSICION', texto: 'Reposición' },
 ]
 export const ESTADOS_PAGO: Opcion[] = [
   { valor: 'PENDIENTE', texto: 'Pendiente', tono: 'aviso' },
@@ -87,6 +88,7 @@ export const ESTADOS_COMPROBANTE: Opcion[] = [
   { valor: 'ANULADO', texto: 'Anulado', tono: 'neutro' },
   { valor: 'ERROR', texto: 'Error', tono: 'mal' },
   { valor: 'CONTINGENCIA', texto: 'Contingencia', tono: 'aviso' },
+  { valor: 'SECUENCIA_VENCIDA', texto: 'Secuencia vencida', tono: 'mal' },
 ]
 export const TIPOS_ECF: Opcion[] = [
   { valor: '31', texto: '31 · Factura de Crédito Fiscal' },
@@ -101,7 +103,9 @@ export const TIPOS_ECF: Opcion[] = [
   { valor: '47', texto: '47 · Pagos al Exterior' },
 ]
 /** Los únicos tipos que la API sabe emitir hoy (`TIPOS_SOPORTADOS` en core/constants.py). */
-const TIPOS_ADMITIDOS = ['31', '32', '34']
+const TIPOS_ADMITIDOS = ['31', '32', '33', '34', '41']
+/** Sus secuencias llevan fecha de vencimiento obligatoria. */
+export const TIPOS_CON_VENCIMIENTO = ['31', '33', '41']
 /** Tipos que se ofrecen en los formularios, más los que el registro ya tuviera guardados. */
 export const tiposParaElegir = (guardados: number[] = []) => TIPOS_ECF.filter((t) => TIPOS_ADMITIDOS.includes(t.valor) || guardados.includes(Number(t.valor)))
 
@@ -150,3 +154,32 @@ export const resultadoLog = (l: Pick<LogDgii, 'estado_respuesta' | 'tipo_operaci
 
 export const textoDe = (opciones: Opcion[], valor?: string | number | null) =>
   valor == null || valor === '' ? '—' : (opciones.find((o) => o.valor === String(valor))?.texto ?? String(valor))
+
+/** Nuestra respuesta a un e-CF que otro envió a la empresa. */
+export const ESTADOS_RESPUESTA: Opcion[] = [
+  { valor: 'sin_responder', texto: 'Sin responder', tono: 'aviso' },
+  { valor: 'en_envio', texto: 'Enviándose', tono: 'marca' },
+  { valor: 'enviada', texto: 'Enviada', tono: 'ok' },
+  { valor: 'incierta', texto: 'Incierta', tono: 'aviso' },
+  { valor: 'rechazada_por_dgii', texto: 'Rechazada por la DGII', tono: 'mal' },
+  { valor: 'vencida', texto: 'Plazo vencido', tono: 'neutro' },
+  { valor: 'no_admite', texto: 'No lleva respuesta', tono: 'neutro' },
+]
+/** Lo que respondió un comprador sobre un comprobante de la empresa. */
+export const ESTADOS_APROBACION: Opcion[] = [
+  { valor: 'aceptado', texto: 'Aprobado', tono: 'ok' },
+  { valor: 'rechazado', texto: 'Rechazado', tono: 'mal' },
+]
+/** Eventos que la API envía hoy. Admite tres más (anulado, paquete agotado, certificado por vencer) que todavía no manda. */
+export const EVENTOS_WEBHOOK: Opcion[] = [
+  { valor: 'comprobante.aceptado', texto: 'Comprobante aceptado' },
+  { valor: 'comprobante.rechazado', texto: 'Comprobante rechazado' },
+  { valor: 'comprobante.entregado', texto: 'Entregado al comprador' },
+  { valor: 'comprobante.entrega_fallida', texto: 'No se pudo entregar al comprador' },
+  { valor: 'ecf.recibido', texto: 'e-CF recibido' },
+  { valor: 'aprobacion_comercial.recibida', texto: 'Respuesta de un comprador' },
+  { valor: 'aprobacion_comercial.plazo_por_vencer', texto: 'Plazo para responder por vencer' },
+  { valor: 'aprobacion_comercial.enviada', texto: 'Respuesta enviada a la DGII' },
+  { valor: 'aprobacion_comercial.no_enviada', texto: 'Respuesta sin enviar' },
+  { valor: 'certificado.requerido', texto: 'Falta un certificado para recibir' },
+]

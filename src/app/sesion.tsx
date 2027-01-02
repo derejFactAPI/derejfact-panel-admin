@@ -45,6 +45,9 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const salir = useCallback(
     (motivo = '') => {
+      // Se avisa a la API para que el token deje de servir; si falla, se sale igual.
+      const refresh = tokens.refresco()
+      if (refresh) void api.publico('/auth/logout/', { refresh }).catch(() => {})
       tokens.borrar()
       consultas.clear()
       setAviso(motivo)

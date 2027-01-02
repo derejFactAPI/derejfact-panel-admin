@@ -19,6 +19,7 @@ export interface EmpresaDetalle extends Empresa {
   /** La API los guarda pero todavía no los devuelve. */
   direccion?: string
   correo?: string
+  telefono?: string | null
 }
 
 export interface Usuario {
@@ -121,6 +122,8 @@ export interface Secuencial {
   fecha_vencimiento_secuencia: string | null
   bloqueado: boolean
   motivo_bloqueo: string
+  /** Con fecha, el rango ya se reemplazó por otro y queda como historial. */
+  cerrado_at?: string | null
   proximo_encf: string | null
   porcentaje_uso: number
   casi_agotado: boolean
@@ -224,6 +227,8 @@ export interface Webhook {
   activo: boolean
   ultimo_intento_at: string | null
   ultimo_http_status: number | null
+  /** Solo viene al crear. */
+  secret?: string
 }
 
 export interface WebhookEntrega {
@@ -231,5 +236,44 @@ export interface WebhookEntrega {
   evento: string
   estado: string
   intentos: number
+  ultimo_http_status?: number | null
+  error_mensaje?: string
   creado_at: string
+}
+
+/** Un e-CF que otro contribuyente envió a la empresa. */
+export interface Recibido {
+  id: string
+  encf: string
+  tipo_ecf: number
+  rnc_emisor: string
+  razon_social_emisor: string
+  fecha_emision: string
+  monto_total: string
+  recibido_at: string
+  firmante_verificado: boolean
+  fecha_limite: string | null
+  respuesta: string
+}
+
+export interface Respuesta {
+  estado: string
+  motivo: string
+  respondida_at: string
+  dgii: string
+  emisor: string
+}
+
+/** Lo que respondió un comprador sobre un comprobante emitido. */
+export interface Aprobacion {
+  id: string
+  comprobante_id: string
+  encf: string
+  estado: string
+  motivo: string
+  rnc_comprador: string
+  fecha_hora_aprobacion: string
+  recibida_at: string
+  firmante_verificado: boolean
+  contradictoria: boolean
 }

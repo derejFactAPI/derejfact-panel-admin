@@ -147,7 +147,7 @@ function Plan({ empresa }: { empresa: string }) {
 /** Solo aparece cuando hay algo que revisar. */
 function Secuencias() {
   const secuenciales = useSecuenciales()
-  const revisar = secuenciales.data?.filter((s) => s.bloqueado || s.casi_agotado) ?? []
+  const revisar = secuenciales.data?.filter((s) => !s.cerrado_at && (s.bloqueado || s.casi_agotado)) ?? []
   if (!revisar.length) return null
   return (
     <div className="mt-5">
