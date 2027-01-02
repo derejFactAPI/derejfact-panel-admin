@@ -5,7 +5,7 @@ import { api } from '@/api/cliente'
 import { PERMISOS, textoDe, VENTANAS } from '@/api/constantes'
 import { useApiKeys, useCambio } from '@/api/consultas'
 import type { ApiKey } from '@/api/tipos'
-import { Boton, BotonIcono, Dato, Encabezado, Etiqueta, Seccion } from '@/components/basicos'
+import { Boton, Dato, Encabezado, Etiqueta, Seccion } from '@/components/basicos'
 import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
@@ -91,14 +91,12 @@ export default function ApiKeys() {
         filtros={<Filtro etiqueta="Estado" valor={estado} alCambiar={setEstado} opciones={ESTADOS} todos="Todos los estados" />}
         alAbrir={setVer}
         vacio="Todavía no hay claves. Crea la primera para conectar un punto de venta."
-        acciones={(k) => (
-          <>
-            <BotonIcono etiqueta={`Ver ${k.nombre}`} icono={Eye} onClick={() => setVer(k)} />
-            <BotonIcono etiqueta={`Cambiar permisos de ${k.nombre}`} icono={Pencil} disabled={!!k.revocado_at} onClick={() => setPermisos(k)} />
-            <BotonIcono etiqueta={`Rotar ${k.nombre}`} icono={RefreshCw} disabled={!!k.revocado_at} onClick={() => setRotar(k)} />
-            <BotonIcono etiqueta={`Revocar ${k.nombre}`} icono={Ban} peligro disabled={!!k.revocado_at} onClick={() => setRevocar(k)} />
-          </>
-        )}
+        acciones={(k) => [
+          { texto: 'Ver', icono: Eye, alElegir: () => setVer(k) },
+          { texto: 'Cambiar permisos', icono: Pencil, desactivada: !!k.revocado_at, alElegir: () => setPermisos(k) },
+          { texto: 'Rotar clave', icono: RefreshCw, desactivada: !!k.revocado_at, alElegir: () => setRotar(k) },
+          { texto: 'Revocar clave', icono: Ban, peligro: true, desactivada: !!k.revocado_at, alElegir: () => setRevocar(k) },
+        ]}
       />
 
       {creando && (

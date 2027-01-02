@@ -6,7 +6,7 @@ import { CICLOS_PLAN, tiposParaElegir } from '@/api/constantes'
 import { useCambio, usePlanes } from '@/api/consultas'
 import type { Plan } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, SiNo } from '@/components/basicos'
+import { Boton, Encabezado, SiNo } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Casilla, Formulario, Grupo, Lista, Texto, useFormulario } from '@/components/Formulario'
 import { Tabla, type Columna } from '@/components/Tabla'
@@ -38,7 +38,7 @@ export default function Planes() {
         buscar={(p) => p.nombre}
         pista="Buscar plan"
         vacio={superadmin ? 'Crea el primer plan para poder suscribir empresas.' : 'No hay planes a la venta.'}
-        acciones={superadmin ? (p) => <BotonIcono etiqueta={`Editar ${p.nombre}`} icono={Pencil} onClick={() => setEditar(p)} /> : undefined}
+        acciones={superadmin ? (p) => [{ texto: 'Editar', icono: Pencil, alElegir: () => setEditar(p) }] : undefined}
       />
       {editar && <FormPlan plan={editar === 'nuevo' ? undefined : editar} orden={planes.data?.length ?? 0} alCerrar={() => setEditar(null)} />}
     </>

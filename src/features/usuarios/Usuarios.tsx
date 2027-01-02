@@ -4,7 +4,7 @@ import { ROLES } from '@/api/constantes'
 import { useUsuarios } from '@/api/consultas'
 import type { Usuario } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, Estado, Iniciales, SiNo } from '@/components/basicos'
+import { Boton, Encabezado, Estado, Iniciales, SiNo } from '@/components/basicos'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { FormUsuario } from './FormUsuario'
 
@@ -36,7 +36,7 @@ export default function Usuarios() {
         pista="Buscar por nombre, correo o empresa"
         filtros={<Filtro etiqueta="Rol" valor={rol} alCambiar={setRol} opciones={superadmin ? ROLES : ROLES.filter((r) => r.valor !== 'SUPERADMIN')} todos="Todos los roles" />}
         vacio="No hay usuarios con este filtro."
-        acciones={(u) => <BotonIcono etiqueta={`Editar ${nombreDe(u)}`} icono={Pencil} onClick={() => setEditar(u)} />}
+        acciones={(u) => [{ texto: 'Editar', icono: Pencil, alElegir: () => setEditar(u) }]}
       />
       {editar && <FormUsuario usuario={editar === 'nuevo' ? undefined : editar} alCerrar={() => setEditar(null)} />}
     </>

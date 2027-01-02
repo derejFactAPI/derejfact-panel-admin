@@ -7,7 +7,7 @@ import { ESTADOS_LOG, FILTRO_RESULTADO_LOG, OPERACIONES_DGII, resultadoLog, text
 import { useCambio, useEmpresas, useNombres } from '@/api/consultas'
 import type { LogDgii, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Dato, Encabezado, Estado, Nota, SiNo } from '@/components/basicos'
+import { Boton, Dato, Encabezado, Estado, Nota, SiNo } from '@/components/basicos'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
@@ -90,7 +90,7 @@ export default function LogsDgii() {
         porPagina={POR_PAGINA}
         total={consulta.data?.count}
         alAbrir={setVer}
-        acciones={(l) => <BotonIcono etiqueta={`Ver el registro del ${fechaHora(l.creado_at)}`} icono={Eye} onClick={() => setVer(l)} />}
+        acciones={(l) => [{ texto: 'Ver registro', icono: Eye, alElegir: () => setVer(l) }]}
       />
       {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={(p) => filtrar('pagina', p ? String(p + 1) : '')} /></div>}
       {ver && <Ficha log={ver} empresa={superadmin ? nombres.empresa(ver.empresa) : (usuario?.empresa_detalle?.razon_social ?? '')} alCerrar={() => setVer(null)} />}

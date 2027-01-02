@@ -7,7 +7,7 @@ import { ESTADOS_COMPROBANTE, ESTADOS_DGII, textoDe, TIPOS_ECF } from '@/api/con
 import { useNombres } from '@/api/consultas'
 import type { Comprobante, Pagina } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { BotonIcono, Dato, Encabezado, Estado, Nota, Seccion } from '@/components/basicos'
+import { Dato, Encabezado, Estado, Nota, Seccion } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Carga, EsqueletoLista } from '@/components/Cargas'
 import { Button } from '@/components/ui/button'
@@ -65,7 +65,7 @@ export default function Comprobantes() {
             vacio="Todavía no se ha emitido ningún comprobante."
             porPagina={POR_PAGINA}
             total={consulta.data?.count}
-            acciones={(c) => <BotonIcono etiqueta={`Ver ${c.encf || 'comprobante'}`} icono={Eye} onClick={() => setVer(c)} />}
+            acciones={(c) => [{ texto: 'Ver', icono: Eye, alElegir: () => setVer(c) }]}
           />
           {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={setPagina} /></div>}
         </>

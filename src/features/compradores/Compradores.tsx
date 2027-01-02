@@ -5,7 +5,7 @@ import { api } from '@/api/cliente'
 import { useCambio, useCompradores } from '@/api/consultas'
 import type { Comprador } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, Nota } from '@/components/basicos'
+import { Boton, Encabezado, Nota } from '@/components/basicos'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Formulario, Texto, useFormulario } from '@/components/Formulario'
 import { Tabla, type Columna } from '@/components/Tabla'
@@ -44,12 +44,10 @@ export default function Compradores() {
           buscar={(c) => `${c.razon_social} ${c.rnc_cedula} ${c.email ?? ''} ${c.telefono ?? ''}`}
           pista="Buscar por nombre, RNC, correo o teléfono"
           vacio="No hay compradores."
-          acciones={(c) => (
-            <>
-              <BotonIcono etiqueta={`Editar ${c.razon_social}`} icono={Pencil} onClick={() => setEditar(c)} />
-              {rol !== 'USUARIO_EMPRESA' && <BotonIcono etiqueta={`Eliminar ${c.razon_social}`} icono={Trash2} peligro onClick={() => setBorrar(c)} />}
-            </>
-          )}
+          acciones={(c) => [
+            { texto: 'Editar', icono: Pencil, alElegir: () => setEditar(c) },
+            ...(rol !== 'USUARIO_EMPRESA' ? [{ texto: 'Eliminar', icono: Trash2, peligro: true, alElegir: () => setBorrar(c) }] : []),
+          ]}
         />
       )}
       {editar && <FormComprador comprador={editar === 'nuevo' ? undefined : editar} alCerrar={() => setEditar(null)} />}

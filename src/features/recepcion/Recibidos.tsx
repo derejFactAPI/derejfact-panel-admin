@@ -6,7 +6,7 @@ import { api } from '@/api/cliente'
 import { ESTADOS_APROBACION, ESTADOS_RESPUESTA, TIPOS_ECF, textoDe } from '@/api/constantes'
 import { useCambio } from '@/api/consultas'
 import type { Recibido, Respuesta } from '@/api/tipos'
-import { Boton, BotonIcono, Dato, Encabezado, Estado, Nota, Seccion, SiNo } from '@/components/basicos'
+import { Boton, Dato, Encabezado, Estado, Nota, Seccion, SiNo } from '@/components/basicos'
 import { Carga, EsqueletoDatos } from '@/components/Cargas'
 import { Dialogo } from '@/components/Dialogo'
 import { Periodo } from '@/components/Fechas'
@@ -62,7 +62,7 @@ export default function Recibidos() {
         porPagina={POR_PAGINA}
         total={consulta.data?.count}
         alAbrir={setVer}
-        acciones={(e) => <BotonIcono etiqueta={`Ver ${e.encf}`} icono={Eye} onClick={() => setVer(e)} />}
+        acciones={(e) => [{ texto: 'Ver', icono: Eye, alElegir: () => setVer(e) }]}
       />
       {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={(p) => cambiar({ pagina: p ? String(p + 1) : '' })} /></div>}
       {ver && <Ficha registro={consulta.data?.results.find((x) => x.id === ver.id) ?? ver} alCerrar={() => setVer(null)} />}

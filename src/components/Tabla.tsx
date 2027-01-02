@@ -9,6 +9,7 @@ import { Aislar } from './Aislar'
 import { Boton } from './basicos'
 import { EsqueletoFilas, ErrorCarga } from './Cargas'
 import { Elegir } from './Elegir'
+import { MenuAcciones, type Accion } from './MenuAcciones'
 import { Button } from './ui/button'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty'
@@ -32,7 +33,8 @@ interface Props<T> {
   buscar?: (fila: T) => string
   pista?: string
   filtros?: ReactNode
-  acciones?: (fila: T) => ReactNode
+  /** Opciones del menú de tres puntos de cada fila. */
+  acciones?: (fila: T) => Accion[]
   alAbrir?: (fila: T) => void
   vacio: string
   porPagina?: number
@@ -232,7 +234,7 @@ function Fila<T>({ fila, columnas, acciones, alAbrir }: { fila: Row<T> } & Pick<
       })}
       {acciones && (
         <TableCell className="px-2 py-1 max-md:mt-2 max-md:block max-md:border-t max-md:px-0 max-md:pt-2 max-md:pb-0">
-          <div className="flex justify-end">{acciones(f)}</div>
+          <div className="flex justify-end"><MenuAcciones acciones={acciones(f)} /></div>
         </TableCell>
       )}
     </TableRow>

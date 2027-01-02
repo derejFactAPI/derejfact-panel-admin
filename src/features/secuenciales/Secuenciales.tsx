@@ -7,7 +7,7 @@ import { textoDe, tiposParaElegir, TIPOS_CON_VENCIMIENTO, TIPOS_ECF } from '@/ap
 import { useCambio, useEmpresas, useNombres, useSecuenciales } from '@/api/consultas'
 import type { Secuencial } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, Etiqueta, Nota, Uso } from '@/components/basicos'
+import { Boton, Encabezado, Etiqueta, Nota, Uso } from '@/components/basicos'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Formulario, Lista, Texto, useFormulario } from '@/components/Formulario'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
@@ -82,12 +82,10 @@ export default function Secuenciales() {
         filtros={<Filtro etiqueta="Estado" valor={filtro} alCambiar={setFiltro} opciones={SITUACIONES} todos="Todos los estados" />}
         vacio="No hay secuencias con este filtro."
         // Los reemplazados quedan como historial: la API no deja tocarlos.
-        acciones={(s) => !s.cerrado_at && (
-          <>
-            <BotonIcono etiqueta={`Cambiar vencimiento de ${nombre(s)}`} icono={Pencil} onClick={() => setEditar(s)} />
-            <BotonIcono etiqueta={`${s.bloqueado ? 'Desbloquear' : 'Bloquear'} ${nombre(s)}`} icono={s.bloqueado ? LockOpen : Lock} peligro={!s.bloqueado} onClick={() => setCambiar(s)} />
-          </>
-        )}
+        acciones={(s) => s.cerrado_at ? [] : [
+          { texto: 'Cambiar vencimiento', icono: Pencil, alElegir: () => setEditar(s) },
+          { texto: s.bloqueado ? 'Desbloquear' : 'Bloquear', icono: s.bloqueado ? LockOpen : Lock, peligro: !s.bloqueado, alElegir: () => setCambiar(s) },
+        ]}
       />
       {editar && <FormSecuencial secuencial={editar === 'nuevo' ? undefined : editar} alCerrar={() => setEditar(null)} />}
       {registrar && <FormRango alCerrar={() => setRegistrar(false)} />}
