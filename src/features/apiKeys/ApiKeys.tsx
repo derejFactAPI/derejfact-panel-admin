@@ -1,4 +1,4 @@
-import { Ban, Eye, KeyRound, RefreshCw } from 'lucide-react'
+import { Ban, Eye, KeyRound, Pencil, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '@/api/cliente'
@@ -10,6 +10,7 @@ import { Item, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { fecha, fechaHora, numero } from '@/lib/formato'
+import { EditarPermisos } from './EditarPermisos'
 import { NuevaKey } from './NuevaKey'
 import { Token } from './Token'
 
@@ -55,6 +56,7 @@ export default function ApiKeys() {
   const [ver, setVer] = useState<ApiKey | null>(null)
   const [revocar, setRevocar] = useState<ApiKey | null>(null)
   const [rotar, setRotar] = useState<ApiKey | null>(null)
+  const [permisos, setPermisos] = useState<ApiKey | null>(null)
   const [nueva, setNueva] = useState<ApiKey | null>(null)
   const [estado, setEstado] = useState('')
 
@@ -92,6 +94,7 @@ export default function ApiKeys() {
         acciones={(k) => (
           <>
             <BotonIcono etiqueta={`Ver ${k.nombre}`} icono={Eye} onClick={() => setVer(k)} />
+            <BotonIcono etiqueta={`Cambiar permisos de ${k.nombre}`} icono={Pencil} disabled={!!k.revocado_at} onClick={() => setPermisos(k)} />
             <BotonIcono etiqueta={`Rotar ${k.nombre}`} icono={RefreshCw} disabled={!!k.revocado_at} onClick={() => setRotar(k)} />
             <BotonIcono etiqueta={`Revocar ${k.nombre}`} icono={Ban} peligro disabled={!!k.revocado_at} onClick={() => setRevocar(k)} />
           </>
@@ -108,6 +111,7 @@ export default function ApiKeys() {
           }}
         />
       )}
+      {permisos && <EditarPermisos apiKey={permisos} alCerrar={() => setPermisos(null)} />}
       {nueva && <Token apiKey={nueva} alCerrar={() => setNueva(null)} />}
       {revocar && (
         <Confirmar
