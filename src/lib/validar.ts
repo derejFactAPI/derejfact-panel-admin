@@ -63,6 +63,13 @@ const esTelefono: Regla = (v) => {
   if (!/^8[024]9/.test(v)) return 'Empieza por 809, 829 u 849. Si es de otro país, ponle el + y su código.'
 }
 export const telefonoOpcional = texto(...siHay(esTelefono))
+/** El de una empresa: la API solo admite 10 dígitos. */
+export const telefonoEmpresa = texto(
+  ...siHay((v) => {
+    if (/\D/.test(v)) return 'Solo lleva números.'
+    if (v.length !== 10) return v.length < 10 ? falta('Son 10 dígitos, como 809-555-1234.') : `Tiene ${v.length} dígitos y son 10.`
+  }),
+)
 
 const esEntero = (min: number, max: number): Regla => (v) => {
   if (/^-/.test(v)) return 'No puede ser negativo.'

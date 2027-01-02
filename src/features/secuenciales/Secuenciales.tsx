@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { api } from '@/api/cliente'
-import { textoDe, tiposParaElegir, TIPOS_ECF } from '@/api/constantes'
+import { textoDe, tiposParaElegir, TIPOS_CON_VENCIMIENTO, TIPOS_ECF } from '@/api/constantes'
 import { useCambio, useEmpresas, useNombres, useSecuenciales } from '@/api/consultas'
 import type { Secuencial } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
@@ -18,11 +18,12 @@ import { FormRango } from './FormRango'
 
 const usados = (s: Secuencial) => Math.max(0, s.ultimo_numero - s.minimo_asignado + 1)
 const total = (s: Secuencial) => s.maximo_asignado - s.minimo_asignado + 1
-const situacion = (s: Secuencial) => (s.bloqueado ? 'bloqueado' : s.casi_agotado ? 'agotandose' : 'disponible')
+const situacion = (s: Secuencial) => (s.cerrado_at ? 'cerrado' : s.bloqueado ? 'bloqueado' : s.casi_agotado ? 'agotandose' : 'disponible')
 const SITUACIONES = [
   { valor: 'disponible', texto: 'Disponible', tono: 'ok' as const },
   { valor: 'agotandose', texto: 'Casi agotado', tono: 'aviso' as const },
   { valor: 'bloqueado', texto: 'Bloqueado', tono: 'mal' as const },
+  { valor: 'cerrado', texto: 'Reemplazado', tono: 'neutro' as const },
 ]
 
 export default function Secuenciales() {
@@ -80,7 +81,8 @@ export default function Secuenciales() {
         pista={superadmin ? 'Buscar por empresa, RNC o tipo' : 'Buscar por tipo'}
         filtros={<Filtro etiqueta="Estado" valor={filtro} alCambiar={setFiltro} opciones={SITUACIONES} todos="Todos los estados" />}
         vacio="No hay secuencias con este filtro."
-        acciones={(s) => (
+        // Los reemplazados quedan como historial: la API no deja tocarlos.
+        acciones={(s) => !s.cerrado_at && (
           <>
             <BotonIcono etiqueta={`Cambiar vencimiento de ${nombre(s)}`} icono={Pencil} onClick={() => setEditar(s)} />
             <BotonIcono etiqueta={`${s.bloqueado ? 'Desbloquear' : 'Bloquear'} ${nombre(s)}`} icono={s.bloqueado ? LockOpen : Lock} peligro={!s.bloqueado} onClick={() => setCambiar(s)} />
@@ -113,7 +115,7 @@ const esquema = (v: Valores) =>
       tipo_ecf: z.string(),
       minimo_asignado: entero(1),
       maximo_asignado: entero(1, 9_999_999_999),
-      fecha_vencimiento_secuencia: v.tipo_ecf === '31' ? dia({ min: aFechaInput(new Date()) }) : diaOpcional({ min: aFechaInput(new Date()) }),
+      fecha_vencimiento_secuencia: TIPOS_CON_VENCIMIENTO.includes(v.tipo_ecf) ? dia({ min: aFechaInput(new Date()) }) : diaOpcional({ min: aFechaInput(new Date()) }),
     })
     .refine((x) => !/^\d+$/.test(x.minimo_asignado) || !/^\d+$/.test(x.maximo_asignado) || Number(x.maximo_asignado) >= Number(x.minimo_asignado), enCampo('maximo_asignado', 'Tiene que ser igual o mayor que el primero.', { falta: true }))
 interface Valores { empresa: string; tipo_ecf: string; minimo_asignado: string; maximo_asignado: string; fecha_vencimiento_secuencia: string }
@@ -145,7 +147,7 @@ function FormSecuencial({ secuencial: s, alCerrar }: { secuencial?: Secuencial; 
     >
       {!s && (
         <div className="mb-5">
-          <Nota tono="aviso" titulo="Úsalo solo si el punto de venta no puede">Lo normal es que lo registre el punto de venta con su API Key. Si después envía otro rango de este tipo, la API lo rechazará.</Nota>
+          <Nota tono="aviso" titulo="Úsalo solo si el punto de venta no puede">Lo normal es que lo registre el punto de venta con su API Key. Mientras este rango siga vigente, la API rechazará otro del mismo tipo.</Nota>
         </div>
       )}
       <Formulario
@@ -166,7 +168,7 @@ function FormSecuencial({ secuencial: s, alCerrar }: { secuencial?: Secuencial; 
             <Texto nombre="maximo_asignado" etiqueta="Hasta el número" formato="entero" maxLength={13} />
           </>
         )}
-        <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={tipo !== '31'} ayuda={tipo === '31' ? 'La que aparece en la autorización de la DGII.' : 'Las facturas de este tipo pueden no tener fecha.'} />
+        <Texto nombre="fecha_vencimiento_secuencia" etiqueta="Vencimiento" type="date" min={aFechaInput(new Date())} ancho opcional={!TIPOS_CON_VENCIMIENTO.includes(tipo)} ayuda={TIPOS_CON_VENCIMIENTO.includes(tipo) ? 'La que aparece en la autorización de la DGII.' : 'Las facturas de este tipo pueden no tener fecha.'} />
       </Formulario>
     </Dialogo>
   )

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { KeyRound, Pencil, Repeat, UserPlus } from 'lucide-react'
+import { KeyRound, Pencil, Repeat, Upload, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '@/api/cliente'
@@ -13,6 +13,7 @@ import { Carga, EsqueletoDatos, EsqueletoLista } from '@/components/Cargas'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FormCertificado } from '@/features/miEmpresa/FormCertificado'
 import { FormUsuario } from '@/features/usuarios/FormUsuario'
 import { fecha } from '@/lib/formato'
 import { documento } from '@/lib/mascaras'
@@ -21,6 +22,7 @@ export function FichaEmpresa({ empresa, alEditar, alCerrar }: { empresa: Empresa
   const ir = useNavigate()
   const nombres = useNombres()
   const [creando, setCreando] = useState(false)
+  const [cargando, setCargando] = useState(false)
   const detalle = useQuery({ queryKey: ['empresa', empresa.id], queryFn: () => api.get<EmpresaDetalle>(`/empresas/${empresa.id}/`) })
   const suscripciones = useSuscripciones()
   const paquetes = usePaquetes()
@@ -40,6 +42,7 @@ export function FichaEmpresa({ empresa, alEditar, alCerrar }: { empresa: Empresa
         <Boton variante="borde" icono={Pencil} onClick={alEditar}>Editar</Boton>
         <Boton variante="borde" icono={Repeat} onClick={() => ir(`/suscripciones?nueva&empresa=${empresa.id}`)}>Suscribir</Boton>
         <Boton variante="borde" icono={KeyRound} onClick={() => ir(`/api-keys?nueva&empresa=${empresa.id}`)}>API Key</Boton>
+        <Boton variante="borde" icono={Upload} onClick={() => setCargando(true)}>Certificado</Boton>
       </div>
       <dl>
         <Dato nombre="Estado"><Estado de={ESTADOS_EMPRESA} valor={empresa.estado} /></Dato>
@@ -89,6 +92,7 @@ export function FichaEmpresa({ empresa, alEditar, alCerrar }: { empresa: Empresa
         </ItemGroup>
       )}</Carga></Aislar>
       </Seccion>
+      {cargando && <FormCertificado empresa={empresa.id} alCerrar={() => setCargando(false)} />}
       {creando && <FormUsuario empresa={empresa.id} alCerrar={() => setCreando(false)} />}
     </Dialogo>
   )

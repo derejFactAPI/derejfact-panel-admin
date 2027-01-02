@@ -23,6 +23,9 @@ export class ApiError extends Error {
     readonly estado: number,
     mensaje: string,
     readonly campos: Record<string, string> = {},
+    /** Lo que la API manda para distinguir el caso, como `titular_sin_confirmar`. */
+    readonly codigo = '',
+    readonly cuerpo: Record<string, unknown> = {},
   ) {
     super(mensaje)
   }
@@ -39,13 +42,15 @@ const POR_ESTADO: Record<number, string> = {
 const aTexto = (v: unknown): string =>
   Array.isArray(v) ? v.map(aTexto).join(' ') : v && typeof v === 'object' ? Object.values(v).map(aTexto).join(' ') : String(v)
 
-/** La API responde {detail}, {error}, {non_field_errors} o {campo: [...]}. */
+/** La API responde {detail}, {detalle}, {error}, {non_field_errors} o {campo: [...]}. */
 export function leerError(estado: number, cuerpo: unknown): ApiError {
   const general = POR_ESTADO[estado] ?? (estado >= 500 ? 'La API tuvo un error interno.' : 'La API rechazó los datos.')
   if (!cuerpo || typeof cuerpo !== 'object') return new ApiError(estado, general)
-  const { detail, error, non_field_errors, ...resto } = cuerpo as Record<string, unknown>
-  const principal = detail ?? error ?? non_field_errors
-  if (principal != null) return new ApiError(estado, aTexto(principal))
+  const { detail, detalle, error, non_field_errors, ...resto } = cuerpo as Record<string, unknown>
+  const principal = detail ?? detalle ?? error ?? non_field_errors
+  // Como texto es el código del caso; como lista sería el error de un campo llamado «codigo».
+  const codigo = typeof resto.codigo === 'string' ? resto.codigo : (cuerpo as { code?: unknown }).code
+  if (principal != null) return new ApiError(estado, aTexto(principal), {}, typeof codigo === 'string' ? codigo : '', cuerpo as Record<string, unknown>)
   const campos = Object.fromEntries(Object.entries(resto).map(([k, v]) => [k, aTexto(v)]))
   return new ApiError(estado, Object.values(campos)[0] ?? general, campos)
 }
@@ -94,7 +99,9 @@ function renovar(): Promise<boolean> {
     // Solo un rechazo expreso cierra la sesión; un 500 o un 429 no significan que haya caducado.
     if (res.status === 401 || res.status === 400) return false
     if (!res.ok) throw leerError(res.status, null)
-    tokens.guardar(((await res.json()) as { access: string }).access)
+    // La API entrega también un refresh nuevo y anula el anterior: hay que guardar los dos.
+    const nuevos = (await res.json()) as { access: string; refresh?: string }
+    tokens.guardar(nuevos.access, nuevos.refresh)
     return true
   })().finally(() => {
     renovando = null
@@ -108,10 +115,19 @@ const cuerpoJson = (method: string, datos?: unknown): RequestInit => ({
   body: datos === undefined ? undefined : JSON.stringify(datos),
 })
 
+/** Con estos códigos renovar no sirve: la API ya dio la sesión por cerrada. */
+const SIN_VUELTA = ['sesion_cerrada', 'empresa_no_habilitada']
+
 async function enviar(ruta: string, init: RequestInit = {}, conToken = true): Promise<Response> {
   const usado = tokens.acceso()
   let res = await pedir(ruta, init, conToken)
   if (res.status === 401 && conToken) {
+    const rechazo = leerError(401, await res.clone().json().catch(() => null))
+    if (SIN_VUELTA.includes(rechazo.codigo)) {
+      tokens.borrar()
+      alCaducar()
+      throw rechazo
+    }
     const yaRenovado = tokens.acceso() !== usado
     if (!yaRenovado && !(await renovar())) {
       tokens.borrar()

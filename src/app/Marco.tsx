@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, ChartColumn, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users,
+  BadgeDollarSign, ChartColumn, BookOpen, Building2, ChevronsUpDown, CircleUser, Contact, FileText, Hash, KeyRound, Layers, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Package, Repeat, ScrollText, Search, Sun, UserPlus, Users, Webhook, Inbox, MessageSquareReply, TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState } from 'react'
@@ -29,6 +29,7 @@ const MENU: { titulo?: string; enlaces: [string, string, LucideIcon][] }[] = [
       ['/empresas', 'Empresas', Building2],
       ['/usuarios', 'Usuarios', Users],
       ['/api-keys', 'API Keys', KeyRound],
+      ['/webhooks', 'Webhooks', Webhook],
     ],
   },
   {
@@ -58,12 +59,20 @@ const MENU_EMPRESA: typeof MENU = [
     titulo: 'Facturación electrónica',
     enlaces: [
       ['/comprobantes', 'Comprobantes', FileText],
+      ['/atascados', 'Atascados', TriangleAlert],
       ['/secuenciales', 'Secuenciales', Hash],
       ['/logs-dgii', 'Logs DGII', ScrollText],
       ['/catalogos', 'Catálogos DGII', BookOpen],
     ],
   },
-  { titulo: 'Consumo', enlaces: [['/paquetes', 'Paquetes', Package]] },
+  {
+    titulo: 'Recepción',
+    enlaces: [
+      ['/recibidos', 'e-CF recibidos', Inbox],
+      ['/aprobaciones', 'Respuestas de compradores', MessageSquareReply],
+    ],
+  },
+  { titulo: 'Consumo', enlaces: [['/paquetes', 'Paquetes', Package], ['/pagos', 'Pagos y recibos', BadgeDollarSign]] },
 ]
 
 const MENU_USUARIO: typeof MENU = [

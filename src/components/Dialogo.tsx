@@ -66,11 +66,13 @@ interface ConfirmarProps {
   cargando?: boolean
   /** Si se indica, pide un motivo obligatorio y lo entrega al confirmar. */
   motivo?: string
+  /** Largo mínimo del motivo, cuando la API exige uno. */
+  minimo?: number
   alConfirmar: (motivo: string) => void
   alCerrar: () => void
 }
 
-export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, alConfirmar, alCerrar }: ConfirmarProps) {
+export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, minimo = 1, alConfirmar, alCerrar }: ConfirmarProps) {
   const [valor, setValor] = useState('')
   return (
     <AlertDialog open onOpenChange={(abierto) => !abierto && alCerrar()}>
@@ -94,7 +96,7 @@ export function Confirmar({ titulo, texto, boton, peligro, cargando, motivo, alC
           )}
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancelar</AlertDialogCancel>
-            <Boton type="submit" variante={peligro ? 'peligro' : 'principal'} cargando={cargando} disabled={!!motivo && !valor.trim()}>
+            <Boton type="submit" variante={peligro ? 'peligro' : 'principal'} cargando={cargando} disabled={!!motivo && valor.trim().length < minimo}>
               {boton}
             </Boton>
           </AlertDialogFooter>

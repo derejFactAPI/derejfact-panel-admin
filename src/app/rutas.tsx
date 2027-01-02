@@ -25,6 +25,10 @@ const Suscripciones = lazy(() => import('@/features/suscripciones/Suscripciones'
 const Paquetes = lazy(() => import('@/features/paquetes/Paquetes'))
 const Planes = lazy(() => import('@/features/planes/Planes'))
 const Metricas = lazy(() => import('@/features/metricas/Metricas'))
+const Recibidos = lazy(() => import('@/features/recepcion/Recibidos'))
+const Aprobaciones = lazy(() => import('@/features/recepcion/Aprobaciones'))
+const Atascados = lazy(() => import('@/features/atascados/Atascados'))
+const Webhooks = lazy(() => import('@/features/webhooks/Webhooks'))
 
 /** La portada depende del rol: el panel general o el de la empresa propia. */
 function Inicio() {
@@ -77,6 +81,10 @@ export const rutas: RouteObject[] = [
           { path: 'paquetes', Component: Paquetes },
           { path: 'planes', Component: Planes },
           { path: 'metricas', Component: Metricas },
+          { path: 'recibidos', Component: Recibidos },
+          { path: 'aprobaciones', Component: Aprobaciones },
+          { path: 'atascados', Component: Atascados },
+          { path: 'webhooks', Component: Webhooks },
           { path: '*', Component: NoExiste },
         ],
       },
