@@ -6,7 +6,7 @@ import { api } from '@/api/cliente'
 import { ESTADOS_PAGO, METODOS_PAGO, textoDe } from '@/api/constantes'
 import { useCambio, useHistorial } from '@/api/consultas'
 import type { HistorialPago, Pago } from '@/api/tipos'
-import { Boton, BotonIcono, Encabezado, Estado } from '@/components/basicos'
+import { Boton, Encabezado, Estado } from '@/components/basicos'
 import { Confirmar } from '@/components/Dialogo'
 import { Filtro, Pestanas, Tabla, type Columna } from '@/components/Tabla'
 import { dinero, fecha, numero, periodo } from '@/lib/formato'
@@ -40,12 +40,10 @@ export default function Pagos() {
 
   const rechazando = useCambio(() => api.post(`/pagos/${rechazar!.id}/rechazar/`), { rutas: RUTAS_PAGO, exito: 'Pago rechazado', alTerminar: () => setRechazar(null) })
   const pdf = useCambio(({ id, tipo }: { id: string; tipo: TipoPdf }) => api.descargar(`/pagos/${id}/pdf/${tipo}/`, `recibo-${id.slice(-8)}-${tipo}.pdf`), { rutas: [], exito: 'Recibo descargado. Búscalo en tus descargas.' })
-  const botonesPdf = (id: string, de: string) => (
-    <>
-      <BotonIcono etiqueta={`Recibo A4 de ${de}`} icono={FileDown} onClick={() => pdf.mutate({ id, tipo: 'a4' })} />
-      <BotonIcono etiqueta={`Recibo de 80 mm de ${de}`} icono={Receipt} onClick={() => pdf.mutate({ id, tipo: '80mm' })} />
-    </>
-  )
+  const recibos = (id: string) => [
+    { texto: 'Recibo A4', icono: FileDown, alElegir: () => pdf.mutate({ id, tipo: 'a4' }) },
+    { texto: 'Recibo de 80 mm', icono: Receipt, alElegir: () => pdf.mutate({ id, tipo: '80mm' }) },
+  ]
 
   const empresas = useMemo(
     () => [...new Map(pagos.data?.map((p) => [p.empresa, p.empresa_nombre]))].map(([valor, texto]) => ({ valor, texto })).sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
@@ -93,7 +91,7 @@ export default function Pagos() {
           pista="Buscar por empresa, RNC, plan o mes"
           filtros={filtro}
           vacio="Aquí aparecerá cada pago confirmado."
-          acciones={(h) => botonesPdf(h.pago, h.empresa_nombre)}
+          acciones={(h) => recibos(h.pago)}
         />
       ) : (
         <Tabla
@@ -105,18 +103,16 @@ export default function Pagos() {
           pista="Buscar por empresa, plan o referencia"
           filtros={filtro}
           vacio={pestana === 'PENDIENTE' ? 'No hay pagos por confirmar.' : 'No hay pagos con este filtro.'}
-          acciones={(p) => (
-            <>
-              {superadmin && p.estado === 'PENDIENTE' && (
-                <>
-                  <Boton variante="suave" icono={CircleCheck} aria-label={`Confirmar el pago de ${p.empresa_nombre}`} className="px-2" onClick={() => setConfirmar(p)}>Confirmar</Boton>
-                  <BotonIcono etiqueta={`Rechazar el pago de ${p.empresa_nombre}`} icono={CircleX} peligro onClick={() => setRechazar(p)} />
-                </>
-              )}
-              {/* A la empresa la API solo le da el recibo de lo confirmado. */}
-              {(superadmin || p.estado === 'CONFIRMADO') && botonesPdf(p.id, p.empresa_nombre)}
-            </>
-          )}
+          acciones={(p) => [
+            ...(superadmin && p.estado === 'PENDIENTE'
+              ? [
+                  { texto: 'Confirmar pago', icono: CircleCheck, alElegir: () => setConfirmar(p) },
+                  { texto: 'Rechazar pago', icono: CircleX, peligro: true, alElegir: () => setRechazar(p) },
+                ]
+              : []),
+            // A la empresa la API solo le da el recibo de lo confirmado.
+            ...(superadmin || p.estado === 'CONFIRMADO' ? recibos(p.id) : []),
+          ]}
         />
       )}
       </Pestanas>

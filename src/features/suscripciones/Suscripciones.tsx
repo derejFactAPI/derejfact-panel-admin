@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { CICLOS, ESTADOS_SUSCRIPCION, textoDe } from '@/api/constantes'
 import { useNombres, useSuscripciones } from '@/api/consultas'
 import type { Suscripcion } from '@/api/tipos'
-import { Boton, BotonIcono, Encabezado, Estado } from '@/components/basicos'
+import { Boton, Encabezado, Estado } from '@/components/basicos'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
 import { fecha } from '@/lib/formato'
 import { FormSuscripcion } from './FormSuscripcion'
@@ -51,7 +51,7 @@ export default function Suscripciones() {
         pista="Buscar por empresa, RNC o plan"
         filtros={<Filtro etiqueta="Estado" valor={estado} alCambiar={setEstado} opciones={ESTADOS_SUSCRIPCION} todos="Todos los estados" />}
         vacio="No hay suscripciones con este filtro."
-        acciones={(s) => <BotonIcono etiqueta={`Editar la suscripción de ${nombres.empresa(s.empresa)}`} icono={Pencil} onClick={() => setEditar(s)} />}
+        acciones={(s) => [{ texto: 'Editar', icono: Pencil, alElegir: () => setEditar(s) }]}
       />
       {editar && <FormSuscripcion suscripcion={editar === 'nueva' ? undefined : editar} empresa={q.get('empresa') ?? ''} alCerrar={cerrar} />}
     </>

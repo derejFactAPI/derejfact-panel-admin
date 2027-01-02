@@ -7,7 +7,7 @@ import { ESTADOS_PAQUETE, ORIGENES_PAQUETE, textoDe } from '@/api/constantes'
 import { useCambio, useEmpresas, useNombres, usePaquetes, usePlanes, useSuscripciones } from '@/api/consultas'
 import type { Paquete, Suscripcion } from '@/api/tipos'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado, Estado, Nota, Uso } from '@/components/basicos'
+import { Boton, Encabezado, Estado, Nota, Uso } from '@/components/basicos'
 import { Dialogo } from '@/components/Dialogo'
 import { Formulario, Lista, Texto, useFormulario } from '@/components/Formulario'
 import { Filtro, Tabla, type Columna } from '@/components/Tabla'
@@ -76,7 +76,7 @@ export default function Paquetes() {
         pista={superadmin ? 'Buscar por empresa, RNC o plan' : 'Buscar por plan'}
         filtros={<Filtro etiqueta="Estado" valor={estado} alCambiar={setEstado} opciones={ESTADOS_PAQUETE} todos="Todos los estados" />}
         vacio="No hay paquetes con este filtro."
-        acciones={superadmin ? (p) => <BotonIcono etiqueta={`Editar el paquete de ${nombres.empresa(p.empresa)}`} icono={Pencil} onClick={() => setEditar(p)} /> : undefined}
+        acciones={superadmin ? (p) => [{ texto: 'Editar', icono: Pencil, alElegir: () => setEditar(p) }] : undefined}
       />
       {editar && <FormPaquete paquete={editar} alCerrar={() => setEditar(null)} />}
       {superadmin && asignar !== null && <FormPaquete empresa={asignar} alCerrar={cerrar} />}

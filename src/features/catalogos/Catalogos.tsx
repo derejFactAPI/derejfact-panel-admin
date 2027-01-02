@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { api } from '@/api/cliente'
 import { useCambio, useLista } from '@/api/consultas'
 import { useSesion } from '@/app/sesion'
-import { Boton, BotonIcono, Encabezado } from '@/components/basicos'
+import { Boton, Encabezado } from '@/components/basicos'
 import { Confirmar, Dialogo } from '@/components/Dialogo'
 import { Formulario, Lista, Texto, useFormulario } from '@/components/Formulario'
 import { Pestanas, Tabla, type Columna } from '@/components/Tabla'
@@ -56,12 +56,10 @@ function Catalogo({ catalogo, editable }: { catalogo: Catalogo; editable: boolea
         pista={`Buscar en ${catalogo.nombre.toLowerCase()}`}
         filtros={editable && <Boton icono={Plus} onClick={() => setEditar('nuevo')}>Añadir</Boton>}
         vacio="Este catálogo está vacío en la API."
-        acciones={editable ? (f) => (
-          <>
-            <BotonIcono etiqueta={`Editar ${nombre(f)}`} icono={Pencil} onClick={() => setEditar(f)} />
-            <BotonIcono etiqueta={`Eliminar ${nombre(f)}`} icono={Trash2} peligro onClick={() => setBorrar(f)} />
-          </>
-        ) : undefined}
+        acciones={editable ? (f) => [
+          { texto: 'Editar', icono: Pencil, alElegir: () => setEditar(f) },
+          { texto: 'Eliminar', icono: Trash2, peligro: true, alElegir: () => setBorrar(f) },
+        ] : undefined}
       />
       {editar && <FormCatalogo catalogo={catalogo} fila={editar === 'nuevo' ? undefined : editar} alCerrar={() => setEditar(null)} />}
       {borrar && (

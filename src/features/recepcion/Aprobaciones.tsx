@@ -3,7 +3,7 @@ import { api } from '@/api/cliente'
 import { ESTADOS_APROBACION } from '@/api/constantes'
 import { useCambio } from '@/api/consultas'
 import type { Aprobacion } from '@/api/tipos'
-import { Boton, BotonIcono, Encabezado, Estado, Etiqueta, Nota, SiNo } from '@/components/basicos'
+import { Boton, Encabezado, Estado, Etiqueta, Nota, SiNo } from '@/components/basicos'
 import { Periodo } from '@/components/Fechas'
 import { Filtro, Paginas, Tabla, type Columna } from '@/components/Tabla'
 import { fechaHora } from '@/lib/formato'
@@ -58,7 +58,7 @@ export default function Aprobaciones() {
         vacio={hayFiltros ? 'No hay respuestas con estos filtros.' : 'Ningún comprador ha respondido todavía.'}
         porPagina={POR_PAGINA}
         total={consulta.data?.count}
-        acciones={(a) => <BotonIcono etiqueta={`Descargar el XML de ${a.encf}`} icono={Download} onClick={() => xml.mutate(a)} />}
+        acciones={(a) => [{ texto: 'Descargar XML', icono: Download, alElegir: () => xml.mutate(a) }]}
       />
       {paginas > 1 && <div className="mt-3 flex justify-end text-tenue"><Paginas actual={pagina} total={paginas} ir={(p) => cambiar({ pagina: p ? String(p + 1) : '' })} /></div>}
     </>
