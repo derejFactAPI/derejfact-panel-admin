@@ -128,21 +128,25 @@ export const ESTADOS_LOG: Opcion[] = [
 ]
 
 /**
- * Permisos de API Key que se ofrecen. Faltan a propósito `comprobantes:anular`, que
- * ninguna ruta usa, y `comprobantes:eliminar`, que solo sirve para borrar compradores:
- * esos los administra cada empresa en la web, no el POS.
+ * Los permisos que admite la API, con las etiquetas del apartado 4.2 de `docs/integracion.md`:
+ * `permisos-api-key.test.ts` falla si dejan de coincidir. `pos` marca los del punto de venta.
  */
 export const PERMISOS: { valor: string; texto: string; ayuda: string; pos: boolean }[] = [
   { valor: 'comprobantes:crear', texto: 'Crear comprobantes', ayuda: 'Asigna el e-NCF y consume cuota', pos: true },
   { valor: 'comprobantes:consultar', texto: 'Consultar comprobantes', ayuda: 'Ver las facturas y su estado', pos: true },
-  { valor: 'comprobantes:emitir', texto: 'Emitir a la DGII', ayuda: 'Sin este permiso no se envía ninguna factura', pos: true },
-  { valor: 'comprobantes:reintentar', texto: 'Reintentar envíos', ayuda: 'Después de un error de red', pos: true },
-  { valor: 'comprobantes:consultar-dgii', texto: 'Consultar resultado en la DGII', ayuda: 'Pide el veredicto de un envío', pos: true },
+  { valor: 'comprobantes:modificar', texto: 'Modificar comprobantes en borrador', ayuda: 'Corregir una factura antes de emitirla', pos: false },
+  { valor: 'comprobantes:eliminar', texto: 'Eliminar comprobantes', ayuda: 'Hoy solo sirve para borrar compradores: los comprobantes no se borran', pos: false },
+  { valor: 'comprobantes:anular', texto: 'Anular comprobantes', ayuda: 'Todavía no hay ninguna ruta de anulación', pos: false },
+  { valor: 'comprobantes:emitir', texto: 'Emitir comprobantes', ayuda: 'Sin este permiso no se envía ninguna factura a la DGII', pos: true },
+  { valor: 'comprobantes:reintentar', texto: 'Reintentar envíos a DGII', ayuda: 'Después de un error de red', pos: true },
+  { valor: 'comprobantes:consultar-dgii', texto: 'Consultar estado en DGII', ayuda: 'Pide el veredicto de un envío', pos: true },
   { valor: 'secuenciales:consultar', texto: 'Consultar secuenciales', ayuda: 'Rangos y próximo e-NCF', pos: true },
-  { valor: 'empresa:onboarding', texto: 'Registrar secuencias', ayuda: 'Alta de rangos e-NCF desde el punto de venta', pos: true },
-  { valor: 'comprobantes:modificar', texto: 'Modificar borradores', ayuda: 'Corregir una factura antes de emitirla', pos: false },
+  { valor: 'empresa:onboarding', texto: 'Onboarding de secuencias', ayuda: 'Alta de rangos e-NCF desde el punto de venta', pos: true },
+  { valor: 'empresa:certificado', texto: 'Cargar certificado digital', ayuda: 'Subir el .p12 de su empresa desde el punto de venta', pos: false },
   { valor: 'webhooks:consultar', texto: 'Consultar webhooks', ayuda: 'Avisos y su historial de entregas', pos: false },
-  { valor: 'webhooks:gestionar', texto: 'Administrar webhooks', ayuda: 'Crear, cambiar y borrar avisos', pos: false },
+  { valor: 'webhooks:gestionar', texto: 'Gestionar webhooks', ayuda: 'Crear, cambiar y borrar avisos', pos: false },
+  { valor: 'recepcion:consultar', texto: 'Consultar e-CF recibidos', ayuda: 'Las facturas que le envían sus proveedores', pos: false },
+  { valor: 'recepcion:responder', texto: 'Aprobar o rechazar e-CF recibidos', ayuda: 'La respuesta se envía a la DGII y no se puede cambiar', pos: false },
 ]
 
 /**
